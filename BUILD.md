@@ -39,7 +39,7 @@ desktop 包含 `windows/tests/check.ps1`、更新程序测试和真实 WebView2 
 
 ## Android
 
-先执行上面的网页和样例步骤，然后准备 Kotlin 编译环境。NuGet 和 Maven 依赖的 SHA-256 固定在 `ci/dependencies.json`。不指定输出文件时只编译和验证。
+先执行上面的网页和样例步骤，然后准备 Kotlin 编译环境。Java 依赖取自 [Google 托管的 Maven Central 镜像](https://storage-download.googleapis.com/maven-central/index.html)。NuGet 和 Maven 依赖的 SHA-256 固定在 `ci/dependencies.json`。不指定输出文件时只编译和验证。
 
 ```powershell
 ./ci/restore.ps1

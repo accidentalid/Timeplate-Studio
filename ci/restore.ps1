@@ -48,7 +48,9 @@ if($DesktopOnly){return}
 foreach($key in $lock.maven.Keys){
     $group,$artifact,$version=$key.Split(':')
     $name="$artifact-$version.jar"
-    $url="https://repo.maven.apache.org/maven2/$($group.Replace('.','/'))/$artifact/$version/$name"
+    # Use Google's published Maven Central mirror on shared CI runners.
+    # Only the seven artifacts with pinned digests in dependencies.json are used.
+    $url="https://maven-central.storage-download.googleapis.com/maven2/$($group.Replace('.','/'))/$artifact/$version/$name"
     Save-TimeplateDependency $url (Join-Path $lib $name) $lock.maven[$key]
 }
 Write-Host "Verified $($lock.maven.Count) Java dependencies"
