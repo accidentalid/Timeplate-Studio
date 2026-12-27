@@ -60,10 +60,19 @@ try{
     $main=Join-Path $source 'src\cn\local\timeplate'
     $core=@("$main\FaceInbox.kt","$main\SessionProgress.kt","$main\DesktopJobs.kt")
     $kotlin=$jvm+@('-cp',$compiler,'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-no-stdlib','-no-reflect','-jvm-target','1.8')
-    $fixture=Join-Path $source 'samples\lake.bin'
+    # JDK 17 on an English Windows host can lose non-ASCII characters in
+    # argv before -Dfile.encoding takes effect. Keep all original titles in
+    # the BINs, and pass numbered copies to the JVM only for this test run.
+    $fixtures=@()
+    foreach($sample in (@((Join-Path $source 'samples\lake.bin'))+$ExtraSamples)){
+        $copy=Join-Path $work ("sample-{0}.bin" -f $fixtures.Count)
+        Copy-Item -LiteralPath $sample -Destination $copy
+        if((Get-FileHash -LiteralPath $sample).Hash -ne (Get-FileHash -LiteralPath $copy).Hash){throw 'Fixture copy mismatch'}
+        $fixtures+=$copy
+    }
     $suite=Join-Path $PSScriptRoot 'tests\InboxChecks.kt'
     Invoke-TimeplateCompiler $java ($kotlin+@('-classpath',"$stdlib;$annotations",'-d',"$work\checks.jar",$suite)+$core)
-    Invoke-TimeplateCompiler $java ($jvm+@('-cp',"$work\checks.jar;$stdlib",'cn.local.timeplate.InboxChecksKt',$fixture)+$ExtraSamples)
+    Invoke-TimeplateCompiler $java ($jvm+@('-cp',"$work\checks.jar;$stdlib",'cn.local.timeplate.InboxChecksKt')+$fixtures)
     Invoke-TimeplateCompiler "$tools\aapt2.exe" @('compile','--dir',"$source\res",'-o',"$work\resources.zip")
     Invoke-TimeplateCompiler "$tools\aapt2.exe" @('link','-I',$platform,'--manifest',"$source\AndroidManifest.xml",
       '-A',"$work\assets",'-o',"$work\base.apk","$work\resources.zip")
