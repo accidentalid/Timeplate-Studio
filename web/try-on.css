@@ -1,0 +1,54 @@
+#tryDesign{color:#ff9c77;gap:0}#tryDesign svg{margin-right:6px}
+.topModes button{padding-inline:14px}
+#inspect #bv-try{color:#ff9e77;border-color:#ae6244;background:#ff7c4b10}
+#tryOn{color:var(--white);width:min(1350px,95vw);height:min(940px,94dvh);max-height:100dvh;max-width:100vw;padding:0;border-radius:20px;border:1px solid #424346;background:#191a1d;overflow:hidden;box-shadow:0 30px 100px #020305bf}
+#tryOn[open]{display:flex;flex-direction:column}
+#tryOn::backdrop{background:#070809b8;backdrop-filter:blur(10px)}
+#tryOn header,.wear-top,.wear-controls label,#try-light,.wear-note,.wear-clockrow,.wear-bottom,#try-bands{display:flex;align-items:center;gap:12px}
+#tryOn header{height:64px;flex:none;justify-content:space-between;border-bottom:1px solid #33353a;padding:0 22px;background:#1c1d20}
+#tryOn header>.row{color:#a7aab0;font-size:13px;letter-spacing:.03em}#tryOn header h2{font-size:16px;color:#fff}#tryOn header .bar{margin:0 6px}
+#tryOn header .row svg,#try-origin{color:#ff905e}
+#try-close{font-size:13px;background:#27282b;border:1px solid #3d3e42;padding:0 13px;color:#e8e8eb;gap:12px}
+#try-close:hover{background:#35373a}
+.wear-body{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(338px,26vw,382px)}
+#try-stage{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:68px minmax(0,1fr) 70px;isolation:isolate;background:#101113;overflow:hidden}
+#try-stage:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 47%,color-mix(in srgb,var(--tone) 16%,#303034),#1a1b1e 55%,#111215 88%)}
+.wear-top{justify-content:center;position:relative;z-index:2}
+#try-modes button{padding:0 16px}#try-modes [aria-pressed=true] svg{color:#ff996e}#try-expand{position:absolute;right:18px;color:#c0c2c6;border:1px solid #424347;background:#222326}
+#try-scene{position:relative;display:flex;align-items:center;justify-content:center;gap:1%;isolation:isolate;container-type:size}
+#try-scene figure{position:relative;width:min(92cqw,72cqh,680px);aspect-ratio:600/820}
+#try-scene.pair figure{width:min(48cqw,64cqh,568px)}
+#try-scene figcaption{position:absolute;top:calc(100% + 6px);width:100%;display:none;color:#b5b6ba;text-align:center;font-size:12px;letter-spacing:.12em}
+#try-scene.pair figcaption{display:block}
+.wear-box,.wear-shell{position:absolute;inset:0}
+.wear-shell{mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);filter:drop-shadow(0 12px 17px #000a)}
+#try-scene .glass canvas{width:100%;height:100%;display:block;filter:brightness(var(--brightness,100%))}
+#try-scene.bare figure{aspect-ratio:1;width:min(83cqw,84cqh)}
+#try-scene.pair.bare figure{width:min(45cqw,79cqh)}
+#try-scene.bare .glass{width:100%;box-shadow:0 12px 32px #0008,0 0 0 1px #5556}#try-scene.bare .wear-shell,#try-scene.bare .glass:after{display:none}
+.wear-bottom{justify-content:center;gap:18px}#try-bandName{font-size:12px;color:#b5b8bd}
+#try-bands{gap:16px}#try-bands button{padding:0;min-height:0;width:22px;height:22px;background:linear-gradient(139deg,#ffffff26,#0002),var(--swatch);border-radius:50%;box-shadow:inset 0 1px 2px #ffffff35,0 1px 5px #0006}
+#try-bands button[aria-pressed=true]{outline:2px solid #e2e3e5;outline-offset:3px}
+.wear-controls{min-height:0;overflow:auto;display:flex;flex-direction:column;border-left:1px solid var(--stroke);background:#1d1e21}
+.wear-controls section{padding:20px 24px;border-bottom:1px solid var(--stroke)}
+.wear-controls h3{font-size:14px;font-weight:600}#try-origin{font-size:12px;letter-spacing:.04em}
+#try-name{margin-top:10px;font-size:26px;line-height:1.35;overflow-wrap:anywhere}
+#try-desc{margin-top:7px;color:#aeafb5;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+#try-now{color:#c6c8cc}
+.wear-clockrow{margin-top:12px;gap:7px;flex-wrap:wrap}
+#try-play{width:35px;height:35px;padding:0;background:var(--orange);color:#1a1715;border-radius:50%}
+#try-time,#try-date,.wear-controls select{min-height:36px;border:1px solid #393a3e;border-radius:7px;background:#28292c;padding:0 6px;font-family:var(--font);font-size:13px;color:#fafafa}
+#try-time,#try-date{flex:1;min-width:118px}#try-time{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.wear-controls :is(label,#try-light){margin-top:15px;justify-content:space-between;color:#bdbfc4;font-size:13px;min-height:23px}
+.wear-controls :is(label,#try-light)>span{min-width:53px}#try-light span{min-width:62px}
+.wear-controls input[type=range]{flex:1;width:100%}.wear-controls output{font:13px var(--mono);color:#eee;min-width:44px;text-align:right}
+.wear-controls select{width:60%;min-height:30px}
+.wear-note{margin-top:auto;color:#999ba3;padding:17px 24px;font-size:12px;gap:8px}
+#tryOn.quiet .wear-controls{display:none}#tryOn.quiet .wear-body{grid-template-columns:1fr}
+@media(min-width:1051px) and (max-width:1170px){.topActions button{padding-inline:7px}.topModes button{padding-inline:10px}#rename{max-width:13vw}}
+@media(max-height:820px){.wear-controls section{padding:14px 19px}#try-stage{grid-template-rows:58px minmax(0,1fr) 58px}#tryOn header{height:54px}#try-name{font-size:22px}.wear-controls :is(label,#try-light){margin-top:10px}}
+@media(max-width:1050px){.topModes button{padding-inline:9px}#tryOn{width:100vw;height:100dvh;border:none;border-radius:0}#try-modes button{padding-inline:10px}#try-expand{right:10px}}
+@media(max-width:910px){#inspect #bv-revert{display:none}.wear-body{grid-template-columns:minmax(0,1fr) 300px}.wear-controls section{padding:16px}.wear-top{justify-content:flex-start;padding-inline:10px}#try-modes button{padding-inline:8px}#try-modes button svg{display:none}#try-expand{width:32px}}
+@media(max-width:740px){#tryOn header{height:54px;padding:0 12px}.wear-body{display:block;overflow:auto}#try-stage{height:clamp(395px,59dvh,590px);grid-template-rows:53px minmax(0,1fr) 50px}#tryOn.quiet #try-stage{height:100%}.wear-controls{border:none;border-top:1px solid var(--stroke)}.wear-title{padding-top:12px}#try-name{margin-top:3px;font-size:20px}#try-desc{margin-top:3px;font-size:12px}.wear-clockrow{flex-wrap:nowrap}#tryOn header .row{gap:6px;font-size:11px}#tryOn header h2{font-size:14px}#try-close{gap:6px;padding:0 7px}#tryOn header .bar{margin:0 2px}#try-bands button{width:18px;height:18px}#try-scene.pair figcaption{font-size:11px}#try-bands{gap:13px}}
+@media(max-width:686px){.topModes button{padding-inline:5px}#tryDesign span{display:none}#tryDesign svg{margin:0}#inspect #bv-toolbar{flex-wrap:wrap}#inspect #bv-toolbar button{font-size:11px;padding-inline:6px}#inspect .bv-head{gap:5px}}
+@media(max-width:395px){.brand strong{display:none}#try-close svg{display:none}#try-modes button{font-size:11px}}

@@ -1,0 +1,18 @@
+name: Prepare Timeplate
+description: Install pinned Node dependencies and render offline samples
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - name: Build offline editor and examples
+      shell: pwsh
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        if ($LASTEXITCODE) { throw 'npm ci failed' }
+        npm run build
+        if ($LASTEXITCODE) { throw 'Web build failed' }
+        npm run samples
+        if ($LASTEXITCODE) { throw 'Sample verification failed' }

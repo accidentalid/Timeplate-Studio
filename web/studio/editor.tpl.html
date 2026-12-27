@@ -1,0 +1,91 @@
+<div id="studio">
+ <header class="st-top">
+  <div class="st-identity">
+   <button id="st-projects" class="st-logo" title="我的项目" aria-label="我的项目">
+    <svg aria-hidden="true" width="31" height="31" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16.5" stroke="#ff794a" stroke-width="3.6" fill="none" stroke-dasharray="85 19" transform="rotate(-28 20 20)"/><path d="M20 8v12l10 5" stroke="white" fill="none" stroke-width="3.8" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#ff7b45"/><circle cx="31" cy="8" r="2.5" fill="#ff7b45"/></svg>
+    <strong>时盘 <span>Studio</span></strong><i data-ic="down" data-z="14"></i>
+   </button>
+   <span class="st-split"></span>
+   <button id="st-rename" title="作品名与表盘 ID"><span id="st-title"></span><i data-ic="pen" data-z="14"></i></button>
+  </div>
+  <div class="st-mode st-switch">
+   <button id="st-design" aria-pressed="true"><i data-ic="pen" data-z="16"></i>设计</button>
+   <button id="st-simulate" aria-pressed="false"><i data-ic="sliders" data-z="16"></i>模拟</button>
+   <button id="st-try" title="上手预览 (P)"><i data-ic="watch" data-z="16"></i>上手预览</button>
+  </div>
+  <div class="st-actions">
+   <button id="st-open" title="打开工程、图片或 BIN (Ctrl+O)" aria-label="打开"><i data-ic="folder" data-z="17"></i><span>打开</span></button>
+   <button id="st-save" title="保存工程文件 (Ctrl+S)" aria-label="保存"><i data-ic="save" data-z="17"></i><span>保存</span></button>
+   <button id="st-export" title="导出表盘或预览图 (Ctrl+E)" aria-label="导出"><i data-ic="export" data-z="17"></i><span>导出</span></button>
+   <button id="st-send" class="st-primary"></button>
+  </div>
+ </header>
+ <div class="st-body">
+  <aside class="st-left">
+   <div class="st-project-row">
+    <button id="st-library" title="项目管理 (Ctrl+L)"><i data-ic="folder" data-z="16"></i>我的项目</button>
+    <button id="st-new" title="新建项目 (Ctrl+N)"><i data-ic="plus" data-z="16"></i>新建</button>
+   </div>
+   <nav class="st-nav" aria-label="资源和图层">
+    <button data-st-tab="layers" aria-pressed="true">图层</button>
+    <button data-st-tab="add">组件</button>
+    <button data-st-tab="assets">素材</button>
+    <button data-st-tab="colors">配色</button>
+    <button data-st-tab="templates">模板</button>
+   </nav>
+   <div id="st-shelf"></div>
+   <div class="st-left-foot"><button id="st-bin" title="打开已有表盘 BIN"><i data-ic="box" data-z="16"></i>解析 BIN</button><button id="st-classic" title="切换到经典模板编辑器">经典模式<i data-ic="right" data-z="13"></i></button></div>
+  </aside>
+  <main class="st-middle">
+   <div class="st-toolbar">
+    <div class="st-tools">
+     <button id="st-undo" title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-ic="undo" data-z="17"></i></button>
+     <button id="st-redo" title="重做 (Ctrl+Y)" aria-label="重做"><i data-ic="redo" data-z="17"></i></button>
+     <span class="st-split"></span>
+     <button id="st-guides" title="圆心和安全区 (G)" aria-label="参考线"><i data-ic="guides" data-z="18"></i></button>
+     <button id="st-grid" title="显示坐标网格" aria-label="网格"><i data-ic="grid3" data-z="17"></i></button>
+     <button id="st-snap" title="吸附到圆心和相邻图层 (S)，拖动时按 Alt 临时关闭" aria-label="吸附"><i data-ic="magnet" data-z="18"></i></button>
+    </div>
+    <div id="st-variants" role="group" aria-label="快速切换配色" hidden></div>
+    <div class="st-switch"><button id="st-lit" aria-pressed="true" title="亮屏"><i data-ic="sun" data-z="15"></i>亮屏</button><button id="st-dim" aria-pressed="false" title="息屏"><i data-ic="moon" data-z="15"></i>息屏</button></div>
+   </div>
+   <div id="st-stage">
+    <div class="st-board" id="st-board">
+     <canvas id="st-face" width="936" height="936" aria-label="表盘画布"></canvas>
+     <canvas id="st-overlay" width="936" height="936" aria-hidden="true"></canvas>
+    </div>
+    <div id="st-empty" hidden><button id="st-start" class="st-primary"><i data-ic="plus"></i>添加第一个组件</button></div>
+    <div id="st-coords" hidden></div>
+   </div>
+   <div class="st-playbar">
+    <div class="st-timing"><button id="st-play" title="播放或暂停走时 (空格)" aria-label="播放或暂停"></button>
+     <input id="st-clock" type="text" title="模拟时间" aria-label="模拟时间" maxlength="8" spellcheck="false" value="10:09:36">
+     <button id="st-rate" title="模拟走时速度">1×</button>
+    </div>
+    <div class="st-zoom">
+     <button id="st-minus" title="缩小" aria-label="缩小"><i data-ic="minus" data-z="15"></i></button>
+     <button id="st-fit" title="适应窗口 (0)">100%</button>
+     <button id="st-plus" title="放大" aria-label="放大"><i data-ic="plus" data-z="15"></i></button>
+     <span class="st-split"></span>
+     <button id="st-focus" title="专注画布 (F)" aria-label="专注画布"><i data-ic="expand" data-z="16"></i></button>
+    </div>
+   </div>
+  </main>
+  <aside class="st-right">
+   <div class="st-props-title"><h2 id="st-inspector-title">设计属性</h2><button id="st-help" title="快捷键与说明" aria-label="快捷键与说明"><i data-ic="help" data-z="17"></i></button></div>
+   <div id="st-props"></div>
+  </aside>
+ </div>
+ <footer class="st-foot">
+  <span><i data-ic="watch" data-z="14"></i>OPPO Watch S2 <em>·</em> 468 × 468</span>
+  <span id="st-hint"></span>
+  <span class="st-status-wrap"><button id="st-history" data-cmd="history-now" title="保存或恢复历史版本 (Ctrl+Shift+S)"><i data-ic="history" data-z="14"></i>版本历史</button><span id="st-status" role="status"></span></span>
+ </footer>
+ <input type="file" id="st-import" hidden multiple accept="image/jpeg,image/webp,image/png">
+ <input type="file" id="st-font-file" hidden multiple accept=".ttf,.otf,.woff,.woff2">
+ <input type="file" id="st-file" hidden accept=".s2face,.wface,.bin,.ttf,.otf,.woff,.woff2,image/jpeg,image/webp,image/png">
+</div>
+<dialog id="st-modal" aria-labelledby="st-modal-title">
+ <header><h2 id="st-modal-title"></h2><button id="st-modal-close" aria-label="关闭"><i data-ic="cross"></i></button></header>
+ <div id="st-modal-body"></div>
+</dialog>

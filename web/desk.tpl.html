@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>时盘 Studio · OPPO Watch S2</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<!--STUDIO-->
+<div class="shell" id="desk" hidden>
+ <header class="top">
+  <div class="identity">
+   <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16.5" stroke="#ff794a" stroke-width="3.6" fill="none" stroke-dasharray="85 19" transform="rotate(-28 20 20)"/><path d="M20 8v12l10 5" stroke="white" fill="none" stroke-width="3.8" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#ff7b45"/><circle cx="31" cy="8" r="2.5" fill="#ff7b45"/></svg>
+    <button id="st-return" title="返回自由设计"><i data-ic="left" data-z="14"></i>自由设计</button>
+   </div>
+   <span class="bar"></span>
+   <button id="rename" title="修改作品名称"><span id="projectTitle">极地远征</span><span id="dirtyDot" hidden></span><i data-ic="pen" data-z="14"></i></button>
+  </div>
+  <div class="topModes switch"><button id="goDesign" aria-pressed="true"><i data-ic="pen" data-z="15"></i>设计</button><button id="goPreview" aria-pressed="false"><i data-ic="sliders" data-z="16"></i>调试</button><button id="tryDesign" title="上手预览 (P)" aria-haspopup="dialog"><i data-ic="preview" data-z="18"></i><span>上手</span>预览</button></div>
+  <div class="topActions">
+    <button id="openFile" title="打开工程、图片或 BIN 文件 (Ctrl+O)"><i data-ic="folder"></i><span>打开</span></button>
+    <button id="save" title="保存可继续编辑的工程 (Ctrl+S)"><i data-ic="save" data-z="17"></i><span>保存工程</span></button>
+    <button id="export" title="导出表盘"><i data-ic="export"></i>导出<span>表盘</span></button>
+    <button id="sendUsb" class="fire" aria-label="传输与安装" title="通过 USB 传到手机预览，并在电脑确认安装到手表" aria-haspopup="dialog"></button>
+  </div>
+ </header>
+ <div class="workspace">
+  <nav class="tools" aria-label="编辑工具">
+   <button data-pane="templates" aria-pressed="true"><i data-ic="four"></i>模板</button>
+   <button data-pane="layers"><i data-ic="layers"></i>图层</button>
+   <button data-pane="materials"><i data-ic="image"></i>素材</button>
+   <button id="parseBin" title="打开 BIN 解析工作台"><i data-ic="box"></i>解析</button>
+   <button id="help"><i data-ic="help"></i>帮助</button>
+  </nav>
+  <aside class="shelf" id="library">
+   <section id="templates" class="leftpage">
+    <div class="shelfHead"><div class="spaced"><h2>表盘模板 <small id="count">08</small></h2><button class="square" id="searchToggle" aria-label="搜索模板" title="搜索模板"><i data-ic="search" data-z="17"></i></button></div>
+     <input type="search" id="search" placeholder="输入模板名称" hidden>
+     <div class="filter" id="filter"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="analog">机械</button><button data-filter="digital">电子</button><button data-filter="data">数据</button></div>
+    </div>
+    <div id="presets" class="presets"></div>
+    <div class="bottomAction"><button id="st-convert" class="dashed" title="把当前作品转换成可自由组合的图层工程"><i data-ic="layers" data-z="16"></i>转为图层工程</button><button id="shelfBin" class="dashed"><i data-ic="upload" data-z="16"></i>导入 BIN 表盘</button></div>
+   </section>
+   <section id="materials" class="leftpage" hidden></section>
+   <section id="layers" class="leftpage" hidden></section>
+  </aside>
+  <main id="workbench">
+   <div class="canvasTop">
+    <div class="toolset">
+     <button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-ic="undo"></i></button>
+     <button id="redo" title="重做 (Ctrl+Y)" aria-label="重做"><i data-ic="redo"></i></button>
+     <span class="bar"></span>
+     <button id="guides" title="圆心与安全区 (G)" aria-label="显示参考线"><i data-ic="guides"></i></button>
+     <button id="caseToggle" title="切换表壳预览 (W)" aria-label="表壳预览" aria-pressed="true"><i data-ic="watch" data-z="18"></i></button>
+    </div>
+    <div class="switch dayNight"><button data-dim="0" aria-pressed="true"><i data-ic="sun" data-z="16"></i>亮屏</button><button data-dim="1"><i data-ic="moon" data-z="15"></i>息屏</button></div>
+   </div>
+   <div id="platform">
+     <div id="watch">
+       <div id="frame"></div>
+       <div class="glass">
+         <canvas id="face" width="468" height="468" aria-label="OPPO Watch S2 表盘实时预览"></canvas>
+         <div id="alignment" hidden><span></span></div>
+       </div>
+     </div>
+     <button id="prev" class="cycle" aria-label="上一款" title="上一款 (←)"><i data-ic="left" data-z="20"></i></button>
+     <button id="next" class="cycle" aria-label="下一款" title="下一款 (→)"><i data-ic="right" data-z="20"></i></button>
+   </div>
+   <div class="previewFoot">
+    <div id="strap"></div>
+    <div class="playbar">
+     <button class="ctrlSquare" id="play" title="播放或暂停 (空格)" aria-label="播放或暂停"></button>
+     <input type="text" title="输入模拟时分秒" maxlength="8" id="readout" value="10:09:34" aria-label="模拟时分秒" spellcheck="false">
+     <button id="rate" title="切换走时速度">1×</button>
+     <span class="bar"></span>
+     <button id="smaller" title="缩小" aria-label="缩小"><i data-ic="minus" data-z="16"></i></button>
+     <button id="zoomRead" title="重置预览尺寸">100%</button>
+     <button id="larger" title="放大" aria-label="放大"><i data-ic="plus" data-z="16"></i></button>
+     <span class="bar"></span><button id="focusView" title="沉浸预览 (F)" aria-label="沉浸预览"><i data-ic="expand"></i></button>
+    </div>
+   </div>
+  </main>
+  <aside class="props">
+   <div class="propHead spaced"><h2 id="propTitle">设计属性</h2><button id="reset" title="重置当前模板的全部调整"><i data-ic="reset" data-z="14"></i>重置</button></div>
+   <div id="inspector"></div>
+  </aside>
+ </div>
+ <footer class="status">
+  <div class="row"><i data-ic="watch" data-z="15"></i><b>OPPO Watch S2</b><span class="bar"></span><span>464 × 464 px</span></div>
+  <span id="contextHint">拖入图片替换底图</span>
+  <div class="row"><i class="led"></i><span id="runState">本地编辑</span></div>
+ </footer>
+</div>
+<section id="inspect" hidden></section>
+<dialog id="tryOn" aria-labelledby="try-heading"></dialog>
+<dialog id="phoneTransfer" aria-labelledby="usbTitle"></dialog>
+<div id="dropMask" hidden>松开以打开图片、工程或 BIN 表盘</div>
+<input type="file" hidden id="inputOpen" accept=".bin,.wface,.s2face,.png,.jpg,.jpeg,.webp">
+<input type="file" hidden id="inputPhoto" accept="image/jpeg,image/png,image/webp">
+<input type="file" hidden id="inputBin" accept=".bin">
+<dialog id="pop" aria-labelledby="popTitle"><div class="spaced"><h2 id="popTitle"></h2><button id="closePop" class="square" aria-label="关闭"><i data-ic="cross"></i></button></div><div id="popBody"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<script>/*ALL*/</script>
+</body></html>

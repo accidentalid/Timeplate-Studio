@@ -1,0 +1,22 @@
+Timeplate Studio / 时盘
+Required Notice: Copyright 2026 Timeplate Studio contributors
+
+Original Timeplate code and original example designs are provided under
+the PolyForm Noncommercial License 1.0.0. See LICENSE or
+https://polyformproject.org/licenses/noncommercial/1.0.0.txt
+This does not change the terms of any third-party component.
+
+This distribution includes work derived from AndAgent by congduan
+(Apache License 2.0) and blueimp JavaScript-MD5 by Sebastian Tschan (MIT).
+See web/licenses/NOTICE-engine.txt in the source tree, or licenses/ in
+a release, for the source references, changes and license texts.
+
+The Windows release includes Microsoft WebView2 SDK components under
+their own terms. See sdk/webview2/LICENSE.txt and sdk/webview2/NOTICE.txt.
+The Android companion uses the Kotlin standard library and JetBrains
+annotations. See docs/THIRD_PARTY.md for artifact and license information.
+
+Desktop designs use Inter, Roboto Condensed, Source Serif 4 and JetBrains
+Mono, distributed under SIL Open Font License 1.1. Their copyright and
+license notices are included with the desktop editor and in licenses/fonts/.
+No rights in user-provided images, fonts or watch faces are granted here.

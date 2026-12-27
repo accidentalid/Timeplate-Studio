@@ -1,0 +1,30 @@
+EngineWF 文件格式工具与手表脚本 / web/engine.js and web/watch-runtime.js
+
+Tools for OPPO Watch S "enginewf" files are adapted from EngineWf.kt,
+Copyright 2026 congduan, Apache License 2.0 (andagent-Apache-2.0.txt).
+https://github.com/congduan/andagent/blob/87db3e8679329609078bbb6d780f1799a6d1ba29/app/src/main/java/com/dc/andagent/watchface/EngineWf.kt
+
+Changes: ported Kotlin/JVM to browser JavaScript. Added bounded validation of
+directories, atlas records, PNG data, previews and metadata. Accepts raw RGBA
+view buffers, preserves directory order and reports embedded package names.
+No upstream app, watch face assets or transfer code are included.
+
+The watch script event model is adapted from AndAgent WatchFaceBuilder.kt,
+Copyright 2026 congduan, under the same Apache License 2.0.
+https://github.com/congduan/andagent/blob/87db3e8679329609078bbb6d780f1799a6d1ba29/app/src/main/java/com/dc/andagent/watchface/WatchFaceBuilder.kt
+Changes: independent sprites for hands and date digits, custom positioning,
+and updated handling of minute, sleep and resume events.
+
+Accessory client callbacks and profile declarations adapted from AndAgent,
+Copyright 2026 congduan. Licensed under the Apache License, Version 2.0.
+https://github.com/congduan/andagent/blob/87db3e8679329609078bbb6d780f1799a6d1ba29/app/src/main/java/com/dc/andagent/watchface/WatchFacePusher.kt
+https://github.com/congduan/andagent/blob/87db3e8679329609078bbb6d780f1799a6d1ba29/app/src/main/res/xml/accessoryservices.xml
+Changes: foreground-only client, local channel diagnostics, own application
+identity, failure handling and no external app credentials or settings writes.
+
+Package-name identifiers use blueimp JavaScript-MD5 v2.19.0.
+Copyright 2011 Sebastian Tschan, MIT License (blueimp-md5-MIT.txt).
+https://github.com/blueimp/JavaScript-MD5/blob/v2.19.0/js/md5.js
+Changes: embedded as a private helper, retaining only functions used for
+ASCII package-name IDs. The ID is a format requirement and does not
+authenticate files or indicate that the watch will accept them.

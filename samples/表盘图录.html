@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>表盘图录 · 时盘 Studio</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f6f5f0;--ink:#1c2525;--muted:#5c6664;--line:#cccfc7;--accent:#b93d0f;--mono:Consolas,"SFMono-Regular",monospace}
+body{margin:0 auto;max-width:1240px;padding:0 clamp(18px,4vw,54px);background:var(--paper);color:var(--ink);font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+a{color:inherit;text-underline-offset:4px;text-decoration:none}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+header,header strong,nav,.intro,h2,article>div,.files,footer{display:flex;align-items:center}
+header,article>div,.intro,footer{justify-content:space-between}
+header{min-height:74px;border-bottom:1px solid var(--ink)}
+header strong{font:600 17px "Segoe UI",sans-serif;gap:9px}
+nav{gap:26px;font-size:14px}
+nav a{padding:12px 0}
+nav a:hover,.files a:hover{color:var(--accent);text-decoration:underline}
+.intro{padding:34px 0 30px;gap:20px}
+.intro small,h2 span,.index,code,footer span{font:13px/1.5 var(--mono);letter-spacing:.055em}
+.intro small,.index{color:var(--accent);font-weight:bold}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4vw,48px);line-height:1.3;letter-spacing:.045em;margin-top:4px}
+p{color:var(--muted);font-size:14px;line-height:1.9}
+p b{color:var(--ink)}
+section{scroll-margin-top:18px;margin-bottom:40px}
+h2{font-size:18px;gap:12px;padding-bottom:14px}
+h2 span,code,footer{color:var(--muted)}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px clamp(16px,2.8vw,36px)}
+article{min-width:0}
+article>div{font-size:12px;color:var(--muted)}
+.dial{display:block;position:relative;width:74%;max-width:204px;margin:6px auto 20px;aspect-ratio:1;border-radius:50%;background:#262b2c;box-shadow:0 0 0 1px #232928,0 0 0 3px #fff,0 0 0 4px #c4c8c0,0 7px 14px #14201e29;transition:transform .2s ease}
+.dial:hover{transform:translateY(-3px)}
+img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+h3{font-size:20px;font-weight:650;letter-spacing:.04em}
+code,.demo{display:block;letter-spacing:.02em;font-size:13px;line-height:22px}
+.demo{color:var(--accent)}
+.files{margin-top:10px;border-top:1px solid var(--line);gap:20px;flex-wrap:wrap;justify-content:flex-start}
+.files a{display:inline-flex;align-items:center;gap:6px;min-height:42px;color:var(--ink);font-size:14px;font-weight:600}
+.files a::after{content:"↓";color:var(--accent);font:18px/1 var(--mono)}
+.files a.project{font-weight:400;color:var(--muted)}
+footer{border-top:1px solid var(--ink);font-size:13px;gap:12px;padding:20px 0 30px}
+@media(max-width:850px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .intro{align-items:flex-start;flex-direction:column;gap:12px;padding:24px 0}
+ .intro p br{display:none}
+}
+@media(max-width:500px){
+ header{min-height:60px}header strong{font-size:15px;gap:4px}
+ nav{gap:12px;font-size:13px}
+ .grid{row-gap:18px}h3{font-size:17px}
+ .dial{width:83%;margin:10px auto 14px}
+ .files{gap:12px;margin-top:6px}.files a{font-size:13px}
+ footer{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:340px){.grid{grid-template-columns:1fr}header{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.dial{transition:none}.dial:hover{transform:none}}
+</style>
+</head>
+<body>
+<header>
+ <strong><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16.5" stroke="#e55724" stroke-width="3.6" fill="none" stroke-dasharray="85 19" transform="rotate(-28 20 20)"/><path d="M20 8v12l10 5" stroke="currentColor" fill="none" stroke-width="3.8" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#e55724"/><circle cx="31" cy="8" r="2.5" fill="#e55724"/></svg>时盘 Studio</strong>
+ <nav aria-label="图录分组"><a href="#templates">基础模板</a><a href="#samples">其他样例</a></nav>
+</header>
+<main>
+ <div class="intro">
+  <div><small>OPPO WATCH S2 &nbsp;/&nbsp; 本地示例</small><h1>表盘图录</h1></div>
+  <p>点表盘可看大图。用时盘打开<b>工程</b>继续编辑，或把 <b>BIN</b> 拖入电脑版。<br>示例限非商业使用。发送前请核对表盘 ID，同 ID 可能覆盖旧版。</p>
+ </div>
+ <section id="templates">
+  <h2>基础模板 <span>08</span></h2>
+  <div class="grid">
+   <article>
+    <div><span class="index">01</span>指针</div>
+    <a class="dial" href="基础模板/01%20极地远征/极地远征.png"><img src="基础模板/01%20极地远征/极地远征.png" alt="查看极地远征 · 指针大图"></a>
+    <h3>极地远征</h3>
+    <code>CUSTOM_70C30A06ED</code>
+    <div class="files">
+     <a download href="基础模板/01%20极地远征/com.heytap.wearable.enginewf.CUSTOM_70C30A06ED.bin" aria-label="下载极地远征 · 指针 BIN">BIN</a>
+     <a class="project" download href="基础模板/01%20极地远征/极地远征.s2face" aria-label="下载极地远征 · 指针工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">02</span>运动仪表</div>
+    <a class="dial" href="基础模板/02%20脉冲竞速（仅预览）/脉冲竞速.png"><img src="基础模板/02%20脉冲竞速（仅预览）/脉冲竞速.png" alt="查看脉冲竞速 · 运动仪表大图"></a>
+    <h3>脉冲竞速</h3>
+    <span class="demo">模拟数据 · 仅供预览</span>
+    <div class="files">
+     <a class="project" download href="基础模板/02%20脉冲竞速（仅预览）/脉冲竞速.s2face" aria-label="下载脉冲竞速 · 运动仪表工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">03</span>指针</div>
+    <a class="dial" href="基础模板/03%20深海潜航/深海潜航.png"><img src="基础模板/03%20深海潜航/深海潜航.png" alt="查看深海潜航 · 指针大图"></a>
+    <h3>深海潜航</h3>
+    <code>CUSTOM_795EE75C2F</code>
+    <div class="files">
+     <a download href="基础模板/03%20深海潜航/com.heytap.wearable.enginewf.CUSTOM_795EE75C2F.bin" aria-label="下载深海潜航 · 指针 BIN">BIN</a>
+     <a class="project" download href="基础模板/03%20深海潜航/深海潜航.s2face" aria-label="下载深海潜航 · 指针工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">04</span>数显</div>
+    <a class="dial" href="基础模板/04%20暮色湖光/暮色湖光.png"><img src="基础模板/04%20暮色湖光/暮色湖光.png" alt="查看暮色湖光 · 数显大图"></a>
+    <h3>暮色湖光</h3>
+    <code>CUSTOM_EF3CAF9DD0</code>
+    <div class="files">
+     <a download href="基础模板/04%20暮色湖光/com.heytap.wearable.enginewf.CUSTOM_EF3CAF9DD0.bin" aria-label="下载暮色湖光 · 数显 BIN">BIN</a>
+     <a class="project" download href="基础模板/04%20暮色湖光/暮色湖光.s2face" aria-label="下载暮色湖光 · 数显工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">05</span>指针</div>
+    <a class="dial" href="基础模板/05%20松影鎏金/松影鎏金.png"><img src="基础模板/05%20松影鎏金/松影鎏金.png" alt="查看松影鎏金 · 指针大图"></a>
+    <h3>松影鎏金</h3>
+    <code>CUSTOM_EBB65F3B63</code>
+    <div class="files">
+     <a download href="基础模板/05%20松影鎏金/com.heytap.wearable.enginewf.CUSTOM_EBB65F3B63.bin" aria-label="下载松影鎏金 · 指针 BIN">BIN</a>
+     <a class="project" download href="基础模板/05%20松影鎏金/松影鎏金.s2face" aria-label="下载松影鎏金 · 指针工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">06</span>运动仪表</div>
+    <a class="dial" href="基础模板/06%20琥珀矩阵（仅预览）/琥珀矩阵.png"><img src="基础模板/06%20琥珀矩阵（仅预览）/琥珀矩阵.png" alt="查看琥珀矩阵 · 运动仪表大图"></a>
+    <h3>琥珀矩阵</h3>
+    <span class="demo">模拟数据 · 仅供预览</span>
+    <div class="files">
+     <a class="project" download href="基础模板/06%20琥珀矩阵（仅预览）/琥珀矩阵.s2face" aria-label="下载琥珀矩阵 · 运动仪表工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">07</span>数显</div>
+    <a class="dial" href="基础模板/07%20紫雾霓虹/紫雾霓虹.png"><img src="基础模板/07%20紫雾霓虹/紫雾霓虹.png" alt="查看紫雾霓虹 · 数显大图"></a>
+    <h3>紫雾霓虹</h3>
+    <code>CUSTOM_872F5D62C1</code>
+    <div class="files">
+     <a download href="基础模板/07%20紫雾霓虹/com.heytap.wearable.enginewf.CUSTOM_872F5D62C1.bin" aria-label="下载紫雾霓虹 · 数显 BIN">BIN</a>
+     <a class="project" download href="基础模板/07%20紫雾霓虹/紫雾霓虹.s2face" aria-label="下载紫雾霓虹 · 数显工程">工程</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">08</span>指针</div>
+    <a class="dial" href="基础模板/08%20午夜航线/午夜航线.png"><img src="基础模板/08%20午夜航线/午夜航线.png" alt="查看午夜航线 · 指针大图"></a>
+    <h3>午夜航线</h3>
+    <code>CUSTOM_D4D667776D</code>
+    <div class="files">
+     <a download href="基础模板/08%20午夜航线/com.heytap.wearable.enginewf.CUSTOM_D4D667776D.bin" aria-label="下载午夜航线 · 指针 BIN">BIN</a>
+     <a class="project" download href="基础模板/08%20午夜航线/午夜航线.s2face" aria-label="下载午夜航线 · 指针工程">工程</a>
+    </div>
+   </article>
+  </div>
+ </section>
+ <section id="samples">
+  <h2>其他样例 <span>03</span></h2>
+  <div class="grid">
+   <article>
+    <div><span class="index">09</span>经典指针</div>
+    <a class="dial" href="经典样例/松影/松影.png"><img src="经典样例/松影/松影.png" alt="查看松影 · 经典指针大图"></a>
+    <h3>松影</h3>
+    <code>CUSTOM_5AB2026001</code>
+    <div class="files">
+     <a download href="经典样例/松影/com.heytap.wearable.enginewf.CUSTOM_5AB2026001.bin" aria-label="下载松影 · 经典指针 BIN">BIN</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">10</span>经典数显</div>
+    <a class="dial" href="经典样例/暮色湖光/暮色湖光.png"><img src="经典样例/暮色湖光/暮色湖光.png" alt="查看暮色湖光 · 经典数显大图"></a>
+    <h3>暮色湖光</h3>
+    <code>CUSTOM_5AB2026002</code>
+    <div class="files">
+     <a download href="经典样例/暮色湖光/com.heytap.wearable.enginewf.CUSTOM_5AB2026002.bin" aria-label="下载暮色湖光 · 经典数显 BIN">BIN</a>
+    </div>
+   </article>
+   <article>
+    <div><span class="index">11</span>S2 名称实测</div>
+    <a class="dial" href="星云时刻/星云时刻.png"><img src="星云时刻/星云时刻.png" alt="查看星云时刻 · S2 名称实测大图"></a>
+    <h3>星云时刻</h3>
+    <code>CUSTOM_1CE8F082EE</code>
+    <div class="files">
+     <a download href="星云时刻/com.heytap.wearable.enginewf.CUSTOM_1CE8F082EE.bin" aria-label="下载星云时刻 · S2 名称实测 BIN">BIN</a>
+     <a class="project" download href="星云时刻/星云时刻.s2face" aria-label="下载星云时刻 · S2 名称实测工程">工程</a>
+    </div>
+   </article>
+  </div>
+ </section>
+</main>
+<footer>两款「暮色湖光」的 ID 不同。基础版以 9DD0 结尾，经典版以 6002 结尾。<span>TIMEPLATE STUDIO</span></footer>
+</body>
+</html>

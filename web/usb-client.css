@@ -1,0 +1,54 @@
+#phoneTransfer{width:min(448px,93vw);max-height:92dvh;padding:22px;background:#202125;color:var(--white);border-radius:19px;border:1px solid #46474c;box-shadow:0 24px 88px #000a}
+#phoneTransfer::backdrop{background:#07080abb;backdrop-filter:blur(7px)}
+#usbTitle,#usbDevice,#usbWatch,.usbFile,.usbActions{display:flex;align-items:center;gap:10px}
+#usbTitle{font-size:17px}#usbTitle svg{color:var(--orange);width:20px;height:20px}
+.usbFile{padding:14px;margin-top:18px;gap:14px;border-radius:13px;background:#17181b;border:1px solid #303238}
+#usbArt{display:grid;place-items:center;width:57px;height:57px;background:#28292d;color:var(--orange);border-radius:50%;overflow:hidden;flex:none}
+#usbArt canvas{width:100%;height:100%}
+#usbName{font-size:14px;display:block;overflow-wrap:anywhere;max-height:84px;overflow:auto}
+#usbMeta{font-size:12px;color:#a7aab3;display:block;margin-top:5px;font-variant-numeric:tabular-nums}
+#usbRoute{display:grid;grid-template-columns:1fr 28px 1fr;align-items:center;gap:12px;padding:15px 4px 16px;font-size:13px;border-bottom:1px solid #3a3b41;color:#cccfd6}
+#usbRoute small,#usbRoute b{display:block;overflow-wrap:anywhere}
+#usbRoute small{color:#a7aab3;font-size:12px;margin-bottom:2px}
+#usbRoute b{font-size:13px;font-weight:550}
+#usbRoute svg{color:#9fa1a8}
+#usbDevice svg{width:20px;height:20px}
+#usbWatch{justify-self:end}
+#usbLink{display:grid;place-items:center}
+#usbStatus{font-size:15px;margin:17px 0 6px}
+#usbHint{font-size:13px;color:#b9bbc2;line-height:1.7;overflow-wrap:anywhere}
+#usbPercent{font:600 15px var(--mono);color:var(--orange);margin-top:10px}
+#usbProgress{display:block;width:100%;height:6px;margin:14px 0 4px;accent-color:var(--orange);appearance:none;border:0}
+#usbProgress::-webkit-progress-bar{background:#393a3e;border-radius:6px}
+#usbProgress::-webkit-progress-value{background:var(--orange);border-radius:6px;transition:width .28s ease}
+#usbRisk{font-size:13px;margin-top:12px}
+#usbPackage{display:block;overflow-wrap:anywhere;font:12px/1.5 var(--mono);color:#b9bbc2}
+#usbRisk label{display:flex;align-items:flex-start;gap:9px;margin-top:14px;color:#ffbc9f;cursor:pointer}
+#usbConsent{flex:none;width:16px;height:16px;margin:2px 0 0;accent-color:var(--orange)}
+#phoneTransfer:is([data-stage=ready],[data-stage=preflight],[data-stage=done],[data-stage=confirm],[data-stage=watch],[data-stage=unconfirmed]) #usbDevice svg,#phoneTransfer:is([data-stage=done],[data-stage=unconfirmed]) #usbStatus{color:#68d8a1}
+#phoneTransfer:is([data-stage=watch],[data-stage=confirm]) :is(#usbWatch,#usbLink) svg{color:var(--orange)}
+#phoneTransfer:is([data-stage=failed],[data-stage=error],[data-stage=unknown]) #usbStatus{color:#ffa781}
+#phoneTransfer:is([data-stage=checking],[data-stage=preflight],[data-stage=building],[data-stage=sending],[data-stage=watch]) #usbStatus:before{content:"";display:inline-block;vertical-align:-2px;width:12px;height:12px;border-radius:50%;border:2px solid #fff2;border-top-color:var(--orange);margin-right:8px;animation:usb-wait .9s linear infinite}
+@keyframes usb-wait{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#phoneTransfer #usbStatus:before{animation:none!important}#usbProgress::-webkit-progress-value{transition:none}}
+.usbActions{margin-top:19px}#phoneTransfer .usbActions button{height:40px;flex:1;font-size:14px;border-radius:9px}
+#usbBack{border:1px solid #42444b;color:#d1d2dc;background:#292a2f}
+#usbGo:disabled{opacity:.52}
+#usbBack:hover{background:#34353b;color:white}
+@media(max-width:410px){#phoneTransfer{padding:16px}#usbRoute{gap:4px;padding-inline:0}#usbRoute b{font-size:12px}#usbDevice,#usbWatch{gap:5px}}
+@media(max-width:352px){#usbDevice svg,#usbWatch svg{display:none}}
+.topActions #export{gap:0;border:1px solid #45464c;background:#26272a}
+.topActions #export svg{margin-right:7px}.topActions #export:hover{background:#35363c}
+#inspect #bv-save{color:#e6e7ec;background:#2a2b2e;border-color:#414346}
+#inspect #bv-save:hover{color:#fff;background:#333438;border-color:#5a5b60}
+#inspect #bv-send{color:#1a100b;background:var(--orange);border-color:transparent;font-weight:650}
+#inspect #bv-send:hover:not(:disabled){background:#ff8c5f;color:#170f0b}
+@media(max-width:1390px){.topActions{gap:7px}.topActions button{padding-inline:9px}.topActions #export span{display:none}}
+@media(max-width:1210px){.topActions #save span,.topActions #openFile span{display:none}.topActions button{padding-inline:8px}#rename{max-width:12vw}}
+@media(min-width:901px) and (max-width:1010px){.topActions #export svg{display:none}.topActions{gap:4px}}
+@media(max-width:1050px){#inspect #bv-toolbar button{padding-inline:7px}#inspect #bv-toolbar{gap:5px}}
+@media(max-width:930px){#inspect #bv-toolbar svg{display:none}}
+@media(max-width:740px){.topActions #sendUsb span{display:none}.topActions #sendUsb svg{display:block;margin:0}.topActions button{padding-inline:6px}}
+@media(max-width:680px){#inspect #bv-toolbar{flex-wrap:wrap;justify-content:start}#inspect #bv-toolbar button{padding-inline:5px}#inspect #bv-toolbar #bv-send{margin-left:auto}}
+@media(max-width:450px){.top .brand strong{display:none}.topActions button{padding-inline:5px}}
+@media(max-width:354px){.top{padding-inline:3px}.topActions button{padding-inline:4px}.topModes button{padding-inline:3px}}

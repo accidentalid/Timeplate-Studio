@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profile names adapted from AndAgent under Apache 2.0. Only this application's consumers.
+     Same shape as the working watch-face helper: either profile may be awakened by the framework. -->
+<profiles>
+    <consumer awakenable="enable" connectionType="BT|BLE" impl="cn.local.timeplate.DialFiles" limit="ANY" name="launcherft" timeout="10" urn="wear:launcher.ft:1.0">
+        <channel id="1" priority="low" reliability="disable"/>
+    </consumer>
+    <consumer awakenable="enable" connectionType="BT|BLE" impl="cn.local.timeplate.DialControl" limit="ANY" name="launchersvc" timeout="10" urn="wear:launcher:1.0">
+        <channel id="1" priority="low" reliability="disable"/>
+    </consumer>
+</profiles>

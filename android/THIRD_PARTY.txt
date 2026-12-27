@@ -1,0 +1,16 @@
+Timeplate for Android
+
+Original code is distributed under the PolyForm Noncommercial License 1.0.0.
+See LICENSE.txt and NOTICE.txt in this directory. Third-party licenses apply
+to the corresponding components independently.
+
+Kotlin standard library 2.2.10 and JetBrains annotations 13.0
+Copyright JetBrains s.r.o. and Kotlin contributors.
+https://github.com/JetBrains/kotlin
+https://github.com/JetBrains/java-annotations
+Licensed under the Apache License, Version 2.0, reproduced in
+andagent-Apache-2.0.txt.
+
+For AndAgent and blueimp JavaScript-MD5, see NOTICE-engine.txt,
+andagent-Apache-2.0.txt and blueimp-md5-MIT.txt.
+The Android application includes no desktop fonts.
