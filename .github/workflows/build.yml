@@ -25,6 +25,7 @@ jobs:
       phone_input: ${{ steps.plan.outputs.phone_input }}
       previous_tag: ${{ steps.plan.outputs.previous_tag }}
       previous_sha: ${{ steps.plan.outputs.previous_sha }}
+      previous_input: ${{ steps.plan.outputs.previous_input }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,7 +191,7 @@ jobs:
         env:
           PHONE_TAG: ${{ needs.plan.outputs.previous_tag || needs.plan.outputs.tag }}
           PHONE_SHA: ${{ needs.sign.outputs.sha256 || needs.plan.outputs.previous_sha }}
-          PHONE_INPUT: ${{ needs.plan.outputs.phone_input }}
+          PHONE_INPUT: ${{ needs.plan.outputs.previous_input || needs.plan.outputs.phone_input }}
         run: |
           ./ci/restore.ps1 -DesktopOnly
           ./windows/build.ps1
@@ -232,6 +233,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IS_BETA: ${{ needs.plan.outputs.prerelease }}
           WITH_APK: ${{ needs.plan.outputs.build_mobile }}
+          PREVIOUS_TAG: ${{ needs.plan.outputs.previous_tag }}
+          PREVIOUS_SHA: ${{ needs.plan.outputs.previous_sha }}
+          APK_INPUT: ${{ needs.plan.outputs.previous_input || needs.plan.outputs.phone_input }}
         run: |
           set -euo pipefail
           [[ "$GITHUB_SHA" == "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" ]]
@@ -242,7 +246,12 @@ jobs:
             assets+=(Timeplate-Android.apk)
             [[ "$(jq -r '.phone.tag' timeplate-release.json)" == "$GITHUB_REF_NAME" ]]
             [[ "$(jq -r '.phone.sha256' timeplate-release.json)" == "$(sha256sum Timeplate-Android.apk | cut -d' ' -f1)" ]]
+          else
+            [[ ! -e Timeplate-Android.apk ]]
+            [[ "$(jq -r '.phone.tag' timeplate-release.json)" == "$PREVIOUS_TAG" ]]
+            [[ "$(jq -r '.phone.sha256' timeplate-release.json)" == "$PREVIOUS_SHA" ]]
           fi
+          [[ "$(jq -r '.phone.inputSha256' timeplate-release.json)" == "$APK_INPUT" ]]
           if [[ "$IS_BETA" == true ]]; then flags+=(--prerelease --latest=false); fi
           [[ "$(jq -r '.tag' timeplate-release.json)" == "$GITHUB_REF_NAME" ]]
           [[ "$(jq -r '.desktop.asset' timeplate-release.json)" == "$archive" ]]

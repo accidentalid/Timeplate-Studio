@@ -38,6 +38,19 @@ function selectPhone(input,previous,lookup){
   if(!file||file.digest!=='sha256:'+p.sha256)return fresh;
   return {build_mobile:'false',phone_input:input,previous_tag:p.tag,previous_sha:p.sha256};
 }
+function releasePlan(input,previous,lookup,pin){
+  if(pin===undefined)return selectPhone(input,previous,lookup);
+  // Only an explicitly named desktop release may defer an Android change.
+  // Never substitute a newly signed APK if the selected companion is unavailable.
+  if(!pin||typeof pin.tag!=='string'||!tagPattern.test(pin.tag)||
+     typeof pin.inputSha256!=='string'||!hashPattern.test(pin.inputSha256)||
+     previous?.tag!==pin.tag||previous.phone?.tag!==pin.tag||previous.phone.sha256!==pin.sha256)
+    throw Error('Desktop-only release does not match the pinned phone metadata');
+  const reuse=selectPhone(pin.inputSha256,previous,lookup);
+  if(reuse.build_mobile!=='false')throw Error('Cannot verify the pinned Android package');
+  // Test the current source, but record the inputs of the actual published APK.
+  return {...reuse,phone_input:input,previous_input:pin.inputSha256};
+}
 function gh(...args){
   return JSON.parse(execFileSync('gh',args,{encoding:'utf8',windowsHide:true,maxBuffer:4*1024*1024}));
 }
@@ -52,17 +65,20 @@ function main(){
   const published=releases.filter(r=>!r.draft&&tagPattern.test(r.tag_name))
     .sort((a,b)=>b.published_at.localeCompare(a.published_at));
   if(publish&&published.some(r=>r.tag_name===tag))throw Error('Release already published');
-  const latest=published[0];
+  const pin=publish?require('./desktop-only.json')[tag]:undefined;
+  const lookup=t=>published.find(r=>r.tag_name===t)||gh('api','repos/'+repo+'/releases/tags/'+t);
+  if(pin!==undefined&&(typeof pin?.tag!=='string'||!tagPattern.test(pin.tag)||pin.tag===tag))
+    throw Error('Invalid desktop-only companion tag');
+  const reference=pin?lookup(pin.tag):published[0];
   let previous=null;
-  if(latest?.assets.some(a=>a.name==='timeplate-release.json'&&a.state==='uploaded'&&a.size<8192)){
-    previous=gh('release','download',latest.tag_name,'--repo',repo,'--pattern','timeplate-release.json','--output','-');
-    if(previous.tag!==latest.tag_name)throw Error('Release metadata tag mismatch');
+  if(reference?.assets.some(a=>a.name==='timeplate-release.json'&&a.state==='uploaded'&&a.size<8192)){
+    previous=gh('release','download',reference.tag_name,'--repo',repo,'--pattern','timeplate-release.json','--output','-');
+    if(previous.tag!==reference.tag_name)throw Error('Release metadata tag mismatch');
   }
-  const plan=selectPhone(phoneDigest(),previous,tag=>published.find(r=>r.tag_name===tag)||
-    gh('api','repos/'+repo+'/releases/tags/'+tag));
+  const plan=releasePlan(phoneDigest(),previous,lookup,pin);
   const result={...plan,tag,publish:String(publish),prerelease:String(tag.includes('-'))};
   console.log('Build plan',result);
   if(env.GITHUB_OUTPUT)fs.appendFileSync(env.GITHUB_OUTPUT,Object.entries(result).map(([k,v])=>k+'='+v+'\n').join(''));
 }
 if(require.main===module)main();
-module.exports={phoneDigest,selectPhone,tagPattern,hashPattern,apk};
+module.exports={phoneDigest,selectPhone,releasePlan,tagPattern,hashPattern,apk};
