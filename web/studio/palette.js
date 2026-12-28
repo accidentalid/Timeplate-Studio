@@ -1,6 +1,6 @@
 'use strict';
-// One editable layer tree. An inactive colourway stores only the surface and
-// paint attributes, keyed by layer ID. Switching never swaps or clones geometry.
+// Each colourway stores the surface, paint and optional image references.
+// Layer geometry stays shared.
 const StudioPalette=(()=>{
  const M=StudioModel,{check,hex}=M;
  const keys=['color','accent','fill','nightColor','strokeColor'];
@@ -22,8 +22,8 @@ const StudioPalette=(()=>{
    const n=rgb(color);return ((n>>16)*.2126+((n>>8)&255)*.7152+(n&255)*.0722)/255
  }
  const attrs=(v,list)=>Object.fromEntries(list.filter(k=>v[k]!==undefined).map(k=>[k,v[k]]));
- const colors=a=>attrs(a,keys);
- const snapshot=d=>({...attrs(d,ground),layers:Object.fromEntries(d.layers.map(a=>[a.id,colors(a)]))});
+ const layerPaint=a=>a.byVariant?{...attrs(a,keys),asset:a.asset}:attrs(a,keys);
+ const snapshot=d=>({...attrs(d,ground),layers:Object.fromEntries(d.layers.map(a=>[a.id,layerPaint(a)]))});
  function readGround(v,d){
    check(v&&hex(v.surface)&&Object.hasOwn(StudioSurfaces.names,v.texture),'配色的底纹或背景不完整');
    d.surface=v.surface;d.texture=v.texture;
@@ -31,7 +31,7 @@ const StudioPalette=(()=>{
      check(Number.isFinite(v[k]));d[k]=M.clamp(Math.round(v[k]),...M.ranges[k])
    }
  }
- function read(v,d){
+ function read(v,d,media){
    readGround(v,d);
    if(v.variants===undefined)return;
    check(Array.isArray(v.variants)&&v.variants.length>=1&&v.variants.length<=max,'支持 1 至 5 套配色');
@@ -48,6 +48,10 @@ const StudioPalette=(()=>{
        for(const o of d.layers){
          const q=b.layers[o.id];check(q&&typeof q==='object','配色图层不完整');
          const part=paint.layers[o.id]={};
+         if(o.byVariant){
+           check(media.has(q.asset)||o.type==='hand'&&q.asset==='','配色引用了缺失的图片');
+           part.asset=q.asset
+         }
          for(const k of keys)if(k in o||k==='nightColor'){
            if(k==='nightColor'&&q[k]===undefined)continue;
            check(hex(q[k]),'配色图层颜色无效');part[k]=q[k]
@@ -60,15 +64,24 @@ const StudioPalette=(()=>{
  function attach(d,items,original=[]){
    for(const v of d.variants)if(v.paint)items.forEach((o,i)=>{
      const old=original[i]&&v.paint.layers[original[i].id];
-     v.paint.layers[o.id]=old?{...old}:colors(o)
+     v.paint.layers[o.id]=old?{...old}:layerPaint(o)
    })
  }
  function prune(d,items){
    for(const v of d.variants)if(v.paint)for(const o of items)delete v.paint.layers[o.id]
  }
+ function setByVariant(d,o,on){
+   if(!('asset' in o)||o.byVariant===on)return;
+   o.byVariant=on;
+   for(const v of d.variants)if(v.paint){
+     const part=v.paint.layers[o.id];
+     if(on)part.asset=o.asset;
+     else delete part.asset
+   }
+ }
  function withPaint(d,paint){
    const layers=d.layers.map(o=>{
-     const a={...o};delete a.nightColor;return Object.assign(a,paint.layers[o.id]||colors(o))
+     const a={...o};delete a.nightColor;return Object.assign(a,paint.layers[o.id]||layerPaint(o))
    });
    return {...d,...attrs(paint,ground),layers}
  }
@@ -96,7 +109,7 @@ const StudioPalette=(()=>{
      };
      for(const o of d.layers){
        const c=copy.layers[o.id];
-       for(const k of Object.keys(c))c[k]=swatch(c[k]);
+       for(const k of keys)if(k in c)c[k]=swatch(c[k]);
        if(o.type==='hand'&&o.hand==='sec'||o.type==='meter')c.color=hot;
        if(o.type==='ticks'||o.type==='pin')c.accent=hot;
        if(o.type==='pin')c.fill=hot;
@@ -121,7 +134,7 @@ const StudioPalette=(()=>{
    const add=(v,n=1)=>{if(v){v=v.toLowerCase();counts.set(v,(counts.get(v)||0)+n)}};
    add(d.surface,100);
    for(const o of d.layers){
-     if(o.type==='image'){if(o.strokeWidth)add(o.strokeColor);continue}
+     if(o.type==='image'||o.type==='cycle'){if(o.strokeWidth)add(o.strokeColor);continue}
      if(o.type==='hand'&&o.asset)continue;
      if(o.type!=='shape'||o.thickness||o.face==='line')add(o.color,o.type==='ticks'?3:o.hand==='sec'?4:1);
      if(['pin','meter'].includes(o.type)||o.type==='hand'&&['sword','baton'].includes(o.style)||o.type==='shape'&&o.solid&&o.face!=='line'||o.marks==='index')add(o.fill);
@@ -207,5 +220,5 @@ const StudioPalette=(()=>{
    text(count+' 套配色    /    亮屏与息屏',width-76,1005,23,'#a9b0ba','right');
    return canvas
  }
- return {keys,max,presets,read,attach,prune,choose,add,remove,resolve,swatches,recolor,order,chips,markers,hexColor,table,descriptor,proof}
+ return {keys,max,presets,read,attach,prune,setByVariant,choose,add,remove,resolve,swatches,recolor,order,chips,markers,hexColor,table,descriptor,proof}
 })();

@@ -23,6 +23,11 @@
    switch(cmd){
     case 'add':return setTab('add');
     case 'insert':return W.insert(id);
+    case 'hand-style':{
+      const el=props.querySelector('select[data-k=style]');
+      if(el&&el.value!==id){el.value=id;W.editEvent(el,true)}
+      return
+    }
     case 'template':return W.activate(W.sample(+id));
     case 'texture':return W.mutate(()=>{s.doc.texture=id;s.selected=[];s.simulating=s.missing=s.dim=false;$('props').scrollTop=0});
     case 'variant':if(+id!==s.doc.current)W.mutate(()=>StudioPalette.choose(s.doc,+id));return;
@@ -49,6 +54,8 @@
     case 'omit':return W.mutate(()=>{W.selected()[0].skip^=1<<Number(id)});
     case 'swatch':return W.mutate(()=>s.doc.surface=id);
     case 'import':return W.importPrompt(false);
+    case 'sticker':case 'cycle-bg':case 'cycle-replace':case 'cycle-append':return W.importPrompt(cmd);
+    case 'cycle-preview':case 'cycle-up':case 'cycle-down':case 'cycle-remove':case 'cycle-equal':return W.cycleAction(cmd,+id);
     case 'replace':return W.importPrompt(true);
     case 'photo-bg':return W.asBackground();
     case 'digits-import':return W.importPrompt('digits');
@@ -82,6 +89,7 @@
  $('clock').onblur=W.readout;
  props.addEventListener('input',e=>{
    const el=e.target;
+   if(el.id==='st-cycle-scrub')return W.cycleAction('cycle-preview',+el.value);
    if((el.dataset.k||el.dataset.slider)&&!['select-one','checkbox'].includes(el.type))W.editEvent(el,false);
    if(el.dataset.sim){
      const key=el.dataset.sim;s.mock[key]=Number(el.value);
@@ -94,6 +102,7 @@
  props.addEventListener('change',e=>{
    const el=e.target;
    if(el.dataset.k||el.dataset.slider)W.editEvent(el,true);
+   else if(el.dataset.start!==undefined)W.cycleAction('cycle-time',+el.dataset.start,el.valueAsNumber/60000);
    else if(el.dataset.readout){
      const key=el.dataset.readout,[min,max]=M.readings[key];
      if(el.value!=='')s.mock[key]=M.clamp(Math.round(Number(el.value)),min,max);

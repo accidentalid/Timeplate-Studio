@@ -87,6 +87,18 @@ const StudioWorkspace=(()=>{
  function readout(){
    const str=M.stamp(s.when);
    for(const id of ['clock','time','date'])if($(id)&&$(id)!==document.activeElement)$(id).value=id==='date'?P.timeValue(s.when):str;
+   const info=$('cycle-readout');
+   if(info){
+     const a=selected()[0];if(a?.type!=='cycle')return;
+     const i=StudioCycles.index(a,s.when);
+     const summary=P.timeValue(s.when)+'  '+str.slice(0,5)+' · 第 '+(i+1)+' / '+StudioCycles.count(a)+' 张';
+     if(info.textContent!==summary)info.textContent=summary;
+     if(info.dataset.index!==String(i)){
+       info.dataset.index=i;
+       if($('cycle-scrub'))$('cycle-scrub').value=i;
+       for(const b of $('props').querySelectorAll('[data-cmd=cycle-preview]'))b.setAttribute('aria-pressed',+b.dataset.id===i);
+     }
+   }
  }
  function paint(){
    if(root.hidden)return;
@@ -124,10 +136,28 @@ const StudioWorkspace=(()=>{
      D.render(d,s.assets,c,M.date(),M.sim(),s.dim)
    }
  }
+ function handThumbnails(){
+   for(const c of $('props').querySelectorAll('.st-hand-styles canvas')){
+     const a=selected()[0],style=c.parentNode.dataset.id,g=c.getContext('2d');
+     g.clearRect(0,0,c.width,c.height);
+     const w=style==='hair'&&a.material==='plain'?6:26;
+     D.paint(g,{...a,style,x:24,y:116,w,h:108,tail:16,opacity:100},0,null,false,s.assets)
+   }
+ }
  function inspector(reset=false){
    const target=$('props'),scroll=reset?0:target.scrollTop;
+   const offset=reset||target.dataset.layer!==s.selected[0]?0:target.querySelector('.st-frames')?.scrollTop;
    $('inspector-title').textContent=s.simulating?'动态模拟':s.selected.length?'图层属性':'画布属性';
    target.innerHTML=P.inspector(s);target.scrollTop=scroll;
+   const frames=target.querySelector('.st-frames');
+   if(frames)frames.scrollTop=offset||0;
+   target.dataset.layer=s.selected[0]||'';
+   handThumbnails();
+   for(const c of target.querySelectorAll('[data-sky]')){
+     const pic=StudioCelestial.frame(c.dataset.sky,+c.parentNode.dataset.id);
+     c.getContext('2d').drawImage(pic,0,0,c.width,c.height)
+   }
+   readout()
  }
  function refresh(reset=false){shelf(reset);inspector(reset);status();paint()}
  function mutate(fn,reset=false){
@@ -210,7 +240,7 @@ const StudioWorkspace=(()=>{
      nodes.forEach(o=>o[key==='groupLit'?'lit':'aod']=v);return
    }
    if(key==='groupName'){s.doc.layers.filter(o=>o.group===a.group).forEach(o=>o.groupName=v);return}
-   if((key==='w'||key==='h')&&(a.type==='pin'||a.type==='image'&&a.ratio)){
+   if((key==='w'||key==='h')&&(a.type==='pin'||a.ratio)){
      const other=key==='w'?'h':'w';a[other]=M.clamp(Math.round(a[other]*v/a[key]),2,1404);
    }
    if(key==='source'&&a.type==='value'){
@@ -221,12 +251,21 @@ const StudioWorkspace=(()=>{
      if(v==='bar'&&a.dial!=='bar')a.h=12;
      if(v!=='bar'&&a.dial==='bar')a.h=a.w
    }
-   if(key==='asset'&&v&&s.assets.has(v)){
+   if(key==='byVariant')return StudioPalette.setByVariant(s.doc,a,v);
+   if(key==='asset'&&!a.byVariant&&v&&s.assets.has(v)){
      const src=s.assets.get(v).canvas,ratio=src.width/src.height;
      if(a.type==='image'){if(a.fit==='stretch')a.h=M.clamp(Math.round(a.w/ratio),2,1404)}
      else{a.w=M.clamp(Math.round(a.h*ratio),2,468);a.axisX=50;a.axisY=86}
    }
    if(key==='hand'&&nickKey(a.name))a.name=({hour:'时针',min:'分针',sec:'秒针'})[v];
+   if(a.type==='hand'&&a.hand==='sec'){
+     if(key==='style'&&['facet','twist','skeleton'].includes(v))a.w=Math.max(11,a.w);
+     if(key==='material'&&v!=='plain')a.w=Math.max(5,a.w);
+   }
+   if(key==='period'){
+     if(!StudioCycles.valid(v,a.frames.length,[]))return;
+     a.times=[]
+   }
    if(key==='family'){
      if(v.startsWith('file:')){StudioFonts.assign(a,v.slice(5));return}
      if(v==='system')return;
@@ -264,6 +303,7 @@ const StudioWorkspace=(()=>{
    if(value(key)!==v){
      if(s.editing!==el){remember();s.editing=el}
      adjust(key,v);changed();paint();status();
+     if(item.type==='hand'&&(key==='color'||key==='fill'))handThumbnails();
      if(s.tab==='layers'&&['name','lit','aod','groupName','groupLit','groupAod','windowSource','source','color','surface'].includes(key))shelf();
      for(const control of $('props').querySelectorAll('input[data-k],input[data-slider]')){
        if(control===el||control.type==='checkbox')continue;
@@ -294,7 +334,7 @@ const StudioWorkspace=(()=>{
      }
    })
  }
- function addItems(nodes,appendAsset,point,keepVisibility=false,original=[]){
+ function addItems(nodes,appendAsset,point,keepVisibility=false,original=[],behind=false){
    if(!nodes.length)return;
    if(s.doc.layers.length+nodes.length>72)throw Error('每份工程最多保存 72 个图层');
    if(point)slide(nodes,point.x-nodes[0].x,point.y-nodes[0].y);
@@ -302,10 +342,12 @@ const StudioWorkspace=(()=>{
      if(appendAsset)appendAsset();
      if(s.dim&&!keepVisibility)nodes.forEach(a=>{a.aod=true;a.lit=false});
      StudioPalette.attach(s.doc,nodes,original);
-     s.doc.layers.push(...nodes);s.selected=nodes.map(o=>o.id);s.simulating=s.missing=false;
+     if(behind)s.doc.layers.unshift(...nodes);else s.doc.layers.push(...nodes);
+     s.selected=nodes.map(o=>o.id);s.simulating=s.missing=false;
      if(!point||!['assets','add'].includes(s.tab))s.tab='layers';
      for(const o of nodes)if(o.group)s.fold.add(o.group);
    },!point);
+   if(behind)$('shelf').querySelector('.st-layer.st-active')?.scrollIntoView({block:'nearest'});
    $('props').scrollTop=0
  }
 
@@ -313,7 +355,11 @@ const StudioWorkspace=(()=>{
    const add=nodes=>addItems(nodes,null,point);
    const windows={bWindow:['battery',234,320],sWindow:['steps',364,234],tWindow:['temp',102,234],hWindow:['heart',234,144],rhWindow:['humidity',234,308]};
    if(windows[key])return add(M.makeWindow(...windows[key]));
-   if(key==='image')return importPrompt(false);
+   if(key==='image'||key==='sticker'||key==='cycle')return importPrompt(key==='image'?false:key);
+   if(key==='moon'||key==='sun'){
+     const moon=key==='moon';
+     return add([M.layer('cycle',{preset:key,period:moon?'moon':'day',name:moon?'月相':'日照',y:moon?326:144})])
+   }
    if(key==='surface')return select([]);
    if(key==='hands')return add(M.hands());
    if(['hour','min','sec'].includes(key))return add([M.hands().find(o=>o.hand===key)]);
@@ -358,7 +404,7 @@ const StudioWorkspace=(()=>{
    const parts=selected(),names=new Map();
    if(!parts.length)return;
    const copies=parts.map(a=>{
-     const b={...a,id:M.uuid(),name:a.name.slice(0,23)+' 副本',x:M.clamp(a.x+10,-468,936),y:M.clamp(a.y+10,-468,936),locked:false};
+     const b={...clone(a),id:M.uuid(),name:a.name.slice(0,23)+' 副本',x:M.clamp(a.x+10,-468,936),y:M.clamp(a.y+10,-468,936),locked:false};
      if(b.group&&parts.filter(c=>c.group===a.group).length>1){
        if(!names.has(a.group))names.set(a.group,M.uuid());
        b.group=names.get(a.group);b.groupName=(a.groupName||'组合').slice(0,23)+' 副本'
@@ -410,60 +456,119 @@ const StudioWorkspace=(()=>{
    mutate(()=>{objs.forEach(a=>a[key]=flag)})
  }
  function importPrompt(use){
-   assetRequest=use?{layer:s.selected[0],key:use==='digits'?'digits':'asset'}:null;
-   $('import').multiple=!assetRequest;$('import').click()
+   const key=use===true?'asset':use;
+   assetRequest=key?{key,layer:['asset','digits','cycle-replace','cycle-append'].includes(key)?s.selected[0]:null}:null;
+   $('import').multiple=!['asset','digits'].includes(key);$('import').click()
  }
- function place(item,asset,index=0){
-   const c=asset.canvas,k=Math.min(1,300/Math.max(c.width,c.height));
-   return M.layer('image',{name:item.name.replace(/\.[^.]+$/,'').slice(0,28)||'图片',asset:item.id,x:234+index*5,y:234+index*5,
+ function place(item,asset,index=0,sticker=false){
+   const c=asset.canvas,k=Math.min(1,(sticker?96:300)/Math.max(c.width,c.height));
+   const title=item.name.replace(/\.[^.]+$/,'')||'图片';
+   return M.layer('image',{name:(sticker?'贴纸 · '+title:title).slice(0,28),asset:item.id,x:234+index*5,y:234+index*5,
      w:Math.max(2,Math.round(c.width*k)),h:Math.max(2,Math.round(c.height*k))})
  }
  async function images(files,target=null,point=null){
    if(!files.length)return;
-   const uid=s.doc.uid;
-   M.check(s.doc.assets.length+files.length<=32,'每份工程最多 32 个素材');
+   const d=s.doc,rev=revision,key=target?.key,cycle=key?.startsWith('cycle'),more=key==='cycle-append';
+   const orig=target?.layer&&d.layers.find(a=>a.id===target.layer&&!a.locked);
+   if(target?.layer&&!orig)throw Error('图层已更改，请重新选择图片');
+   if(cycle){
+     const period=orig?.period||'day',max=StudioCycles.limits[period];
+     const n=files.length+(more?orig.frames.length:0);
+     M.check(StudioCycles.valid(period,n,[]),period==='week'?'每周换图需要 7 张图片，请从周日开始排序':'当前周期需 2 至 '+max+' 张图片，请重新选择');
+     files=[...files].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}));
+   }
+   M.check(d.assets.length+files.length<=M.maxAssets,'每份工程最多 '+M.maxAssets+' 张图片，请移除闲置素材');
    const photos=[];let total=0,pixels=0;
    for(const asset of s.assets.values()){
      if(asset.kind==='font'){total+=asset.bytes.length;continue}
      total+=asset.png.length;pixels+=asset.canvas.width*asset.canvas.height
    }
    for(const file of files){
-     const asset=thumbnail(await F.importImage(file));photos.push(asset);
+     const asset=thumbnail(await F.importImage(file,null,cycle?468:1440));photos.push(asset);
      total+=asset.png.length;pixels+=asset.canvas.width*asset.canvas.height;
-     M.check(total<=24*1024*1024&&pixels<=20e6,'素材总量过大，请移除闲置素材或缩小图片')
+     M.check(total<=24*1024*1024&&pixels<=M.maxPixels,'素材总量过大，请移除闲置素材或缩小图片')
    }
-   if(s.doc.uid!==uid)return;
+   M.check(d===s.doc&&rev===revision&&!s.busy&&!s.drag&&!s.sorting,'工程已更改，请重新选择图片');
    const append=()=>{for(const a of photos){s.doc.assets.push(a.item);s.assets.set(a.item.id,a)}};
-   const orig=target&&s.doc.layers.find(a=>a.id===target.layer&&!a.locked);
+   if(cycle){
+     const frames=photos.map(p=>p.item.id);
+     if(orig){
+       const times=more?[...orig.times]:[];
+       if(times.length){
+         const last=times.at(-1),span=1440-last;
+         M.check(span>frames.length,'最后一个时段太短，请先调整时刻或恢复均分');
+         frames.forEach((_,i)=>times.push(last+Math.floor(span*(i+1)/(frames.length+1))));
+       }
+       return mutate(()=>{
+         append();orig.preset='custom';orig.times=times;
+         orig.frames=more?orig.frames.concat(frames):frames;
+       })
+     }
+     const bg=key==='cycle-bg',a=M.layer('cycle',{name:bg?'动态背景':'动态图片',preset:'custom',period:'day',frames,
+       fit:bg?'cover':'contain',w:bg?468:180,h:bg?468:180,clip:'none',strokeWidth:0});
+     return addItems([a],append,point,false,[],bg);
+   }
    if(target?.key==='digits')M.check(StudioDigits.valid(photos[0].canvas),'数字图条请按 0 至 9 横向排成 10 格，宽度为 10 的倍数。');
-   if(target&&!orig)throw Error('图层已更改，请重新选择图片');
    if(orig)mutate(()=>{append();adjust(target.key,photos[0].item.id,[orig])});
-   else addItems(photos.map((p,i)=>place(p.item,p,i)),append,point)
+   else addItems(photos.map((p,i)=>place(p.item,p,i,key==='sticker')),append,point)
+ }
+ function cycleAction(cmd,i,value){
+   const [a]=selected(),C=StudioCycles;
+   if(!a||a.locked||a.type!=='cycle')return;
+   if(cmd==='cycle-preview'){
+     s.playing=false;s.when=C.preview(a,i,s.when);status();paint();return
+   }
+   if(a.preset!=='custom')return;
+   if(cmd==='cycle-equal')return mutate(()=>{a.times=[]});
+   if(cmd==='cycle-time'){
+     const times=a.frames.map((_,j)=>C.start(a,j));
+     times[i]=value;
+     if(!C.valid(a.period,times.length,times)){
+       inspector();return toast('请按时间先后设置，第一张从 00:00 开始')
+     }
+     if(value!==C.start(a,i)){
+       // Keep the time input mounted while editing hours and minutes.
+       remember();a.times=times;changed();paint();status();
+       $('props').querySelector('[data-cmd=cycle-equal]').hidden=false
+     }
+     return
+   }
+   if(cmd==='cycle-remove'&&C.valid(a.period,a.frames.length-1,[]))return mutate(()=>{
+     a.frames.splice(i,1);
+     if(a.times.length){a.times.splice(i,1);a.times[0]=0}
+   });
+   if(cmd!=='cycle-up'&&cmd!=='cycle-down')return;
+   const j=i+(cmd==='cycle-up'?-1:1);
+   if(j>=0&&j<a.frames.length)mutate(()=>{[a.frames[i],a.frames[j]]=[a.frames[j],a.frames[i]]})
  }
  function asset(cmd,id,point){
    const item=s.doc.assets.find(a=>a.id===id);if(!item)return;
    if(cmd==='place')return addItems([place(item,s.assets.get(id))],null,point);
-   if(s.doc.layers.some(a=>a.asset===id||a.digits===id))return toast('请先移除仍在使用这张图片的图层');
+   if(s.doc.layers.some(a=>a.asset===id||a.digits===id||a.frames?.includes(id)))return toast('请先移除仍在使用这张图片的图层');
+   const variant=s.doc.variants.find(v=>v.paint&&Object.values(v.paint.layers).some(o=>o.asset===id));
+   if(variant)return toast('配色「'+variant.name+'」仍在使用这张图片，请先更换');
    mutate(()=>{s.doc.assets=s.doc.assets.filter(a=>a.id!==id);s.assets.delete(id)})
  }
  function asBackground(){
-   const [a]=selected();if(!a||a.type!=='image'||a.locked)return;
+   const [a]=selected();if(!a||!['image','cycle'].includes(a.type)||a.locked)return;
    mutate(()=>{
      const group=a.group;
      Object.assign(a,{fit:'cover',x:234,y:234,w:468,h:468,rotation:0,cropZoom:100,cropX:50,cropY:50,clip:'none',lit:true,group:'',groupName:''});
+     if(a.type==='cycle')a.strokeWidth=0;
      if(group&&s.doc.layers.filter(o=>o.group===group).length<=1)clearGroup(group);
      s.doc.layers=s.doc.layers.filter(o=>o!==a);s.doc.layers.unshift(a);s.tab='layers';
    });
    $('shelf').querySelector('.st-layer.st-active')?.scrollIntoView({block:'nearest'});
  }
  function init(){
+   $('import').oncancel=()=>{assetRequest=null};
    $('import').onchange=async e=>{
-     const f=Array.from(e.target.files);e.target.value='';
-     try{await images(f,assetRequest)}catch(err){toast(err.message)}finally{assetRequest=null}
+     const f=Array.from(e.target.files),target=assetRequest;e.target.value='';assetRequest=null;
+     try{await images(f,target)}catch(err){toast(err.message)}
    };
    for(const k of s.doc.layers)if(k.group){s.fold.add(k.group);if(k.name==='电量指针')s.selected.push(k.id)}
    const a=selected()[0];if(a)s.fold.delete(a.group);
    notify('示例工程');refresh(true);s.fit();
  }
- return {root,$,s,M,D,F,P,init,selected,idsFor,active,sim,clone,thumbnail,persist,leave,remember,undo,changed,status,paint,readout,inspector,shelf,refresh,mutate,select,activate,slide,resizeSet,adjust,editEvent,align,insert,applyFont,group,duplicate,remove,arrangement,reorder,move,toggle,importPrompt,images,asset,asBackground,sample,pending:()=>writeCount>0};
+ return {root,$,s,M,D,F,P,init,selected,idsFor,active,sim,clone,thumbnail,persist,leave,remember,undo,changed,status,paint,readout,inspector,shelf,refresh,mutate,select,activate,slide,resizeSet,adjust,editEvent,align,insert,applyFont,group,duplicate,remove,arrangement,reorder,move,toggle,importPrompt,images,asset,asBackground,cycleAction,sample,pending:()=>writeCount>0};
 })();

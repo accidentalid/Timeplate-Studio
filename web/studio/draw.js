@@ -3,6 +3,7 @@
 // X/Y always denote the centre, except for hands where they denote the pivot.
 const StudioDraw=(()=>{
  const M=StudioModel,{clamp}=M,N=M.paper,R=Math.PI/180,cv=Faces.canvas;
+ const cycleFrame=(a,i,assets)=>a.preset==='custom'?assets.get(a.frames[i])?.canvas:StudioCelestial.frame(a.preset,i);
  const circle=(c,x,y,r,col)=>{if(r<=0)return;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
  function poly(c,points,color){c.beginPath();for(const [x,y] of points)c.lineTo(x,y);c.closePath();c.fillStyle=color;c.fill()}
  function line(c,x,y,X,Y,col,width=1){c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
@@ -99,14 +100,17 @@ const StudioDraw=(()=>{
      return rho<=1.04&&rho>=1-2*(a.thickness+5)/Math.min(a.w,a.h)&&(angle<=a.sweep+2||angle>358)
    }
    if(a.type==='shape'&&a.face==='rect'&&(!a.solid||!a.fillAlpha)&&Math.abs(u)<a.w/2-a.thickness-4&&Math.abs(v)<a.h/2-a.thickness-4)return false;
-   if(a.type==='image'&&assets?.has(a.asset)){
+   if(a.type==='cycle'||a.type==='image'&&assets?.has(a.asset)){
      if(Math.abs(u)>a.w/2||Math.abs(v)>a.h/2)return false;
      if(a.clip==='ellipse'&&Math.hypot(2*u/a.w,2*v/a.h)>1)return false;
      if(a.clip==='round'){
        const r=Math.min(a.w/2,a.h/2,a.radius);
        if(Math.hypot(Math.max(0,Math.abs(u)-a.w/2+r),Math.max(0,Math.abs(v)-a.h/2+r))>r)return false
      }
-     const src=assets.get(a.asset).canvas,[left,upper,bw,bh]=imageBox(a,src);
+     if(a.type==='cycle'&&a.preset!=='custom')return true;
+     const src=a.type==='cycle'?cycleFrame(a,StudioCycles.index(a,t),assets):assets.get(a.asset).canvas;
+     if(!src)return false;
+     const [left,upper,bw,bh]=imageBox(a,src);
      const i=Math.floor((u-left)*src.width/bw),j=Math.floor((v-upper)*src.height/bh);
      if(i<0||i>=src.width||j<0||j>=src.height)return false;
      if(!alphaCache.has(src)){
@@ -125,6 +129,7 @@ const StudioDraw=(()=>{
    return u>=l-pad&&v>=top-pad&&u<=l+w+pad&&v<=top+h+pad;
  }
  function hand(c,a,ink,fill){
+   if(StudioHandcraft.draw(c,a,ink,fill))return;
    const w=a.w/2,h=a.h,b=a.tail,tip=Math.min(21,h*.23);
    if(a.style==='hair'){
      c.fillStyle=ink;c.fillRect(-w,-h,2*w,h+b);
@@ -222,6 +227,7 @@ const StudioDraw=(()=>{
  const stepsWidth=a=>Math.max(1,Math.min(Math.floor(a.w/a.slots),Math.ceil(a.size*.62+a.spacing)));
  const number=(n,lo,hi)=>typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi?Math.round(n):null;
  function reading(a,t,stats){
+   if(a.type==='cycle')return StudioCycles.index(a,t);
    if(a.type==='glyph'&&a.key){
      const [key,half]=a.key.split('_'),value=({hour:t.getHours(),min:t.getMinutes(),sec:t.getSeconds(),day:t.getDate(),month:t.getMonth()+1})[key];
      return half==='hi'?Math.floor(value/10):value%10
@@ -240,11 +246,11 @@ const StudioDraw=(()=>{
    const w=a.w,h=a.h,ink=dim?(a.nightColor||a.color):a.color;
    c.save();c.translate(a.x,a.y);c.rotate(deg*R);
    c.globalAlpha*=a.opacity/100*(dim?a.night/100:1);
-   if(a.asset){
-     const img=assets.get(a.asset);
+   if(a.asset||a.type==='cycle'){
+     const img=a.type==='cycle'?cycleFrame(a,v,assets):assets.get(a.asset)?.canvas;
      if(img){
        c.imageSmoothingQuality='high';
-       if(a.type==='image'){
+       if(a.type!=='hand'){
          const border=Math.min(a.strokeWidth,w-1,h-1);
          const mask=bw=>{
            c.beginPath();
@@ -252,9 +258,9 @@ const StudioDraw=(()=>{
            else if(a.clip==='round')c.roundRect(-(w-bw)/2,-(h-bw)/2,w-bw,h-bw,Math.max(0,a.radius-bw/2));
            else c.rect(-(w-bw)/2,-(h-bw)/2,w-bw,h-bw)
          };
-         mask(0);c.clip();c.drawImage(img.canvas,...imageBox(a,img.canvas));
+         mask(0);c.clip();c.drawImage(img,...imageBox(a,img));
          if(border){mask(border);stroke(c,a,border,a.strokeColor)}
-       }else c.drawImage(img.canvas,...local(a))
+       }else c.drawImage(img,...local(a))
      }
      c.restore();return;
    }
@@ -329,8 +335,13 @@ const StudioDraw=(()=>{
      const span=extent(points);
      b={left:Math.max(b.left,span.left-pad),top:Math.max(b.top,span.top-pad),right:Math.min(b.right,span.right+pad),bottom:Math.min(b.bottom,span.bottom+pad)}
    }
-   const x=Math.floor(b.left)-extra,y=Math.floor(b.top)-extra;
-   const c=cv(Math.ceil(b.right)+extra-x,Math.ceil(b.bottom)+extra-y),g=c.getContext('2d');
+   // Keep an identical window for every frame. Large, rotated backgrounds
+   // never need pixels outside the watch display.
+   const edge=v=>a.type==='cycle'?clamp(v,0,N):v;
+   const x=edge(Math.floor(b.left)-extra),y=edge(Math.floor(b.top)-extra);
+   const w=edge(Math.ceil(b.right)+extra)-x,h=edge(Math.ceil(b.bottom)+extra)-y;
+   if(w<=0||h<=0)throw Error('请将「'+a.name+'」移回表盘内');
+   const c=cv(w,h),g=c.getContext('2d');
    g.translate(-x,-y);paint(g,a,deg,v,dim,assets);return {canvas:c,x,y}
  }
  return {angle,smooth,local,bounds,union,corners,visible,hit,render,paint,background,picture,split,stepsWidth,reading,number};

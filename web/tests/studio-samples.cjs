@@ -86,7 +86,7 @@ function result(file,content){
     await phone.setInputFiles('#file',file);
     await phone.waitForFunction(t=>document.querySelector('#title').textContent.includes(t),name);
     await phone.tap('[data-mode=dim]');await phone.tap('[data-mode=lit]');
-    console.log('PASS',name,suffix,size+' bytes, S2FACE and S2 BIN, paired PNG, watch mock and build 10 mobile')
+     console.log('PASS',name,suffix,size+' bytes, S2FACE and S2 BIN, paired PNG, watch mock and phone preview')
   }
   const stock=await p.evaluate(()=>Packager.to64(Packager.png(StudioDigits.sheet())));
   result(path.join(dest,'数字底稿-0123456789.png'),Buffer.from(stock,'base64'));

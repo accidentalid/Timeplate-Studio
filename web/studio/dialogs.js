@@ -88,6 +88,7 @@ const StudioDialogs=(()=>{
     format('save','save','可编辑工程 · S2FACE','保留图层、配色、数据绑定、图片和导入字体')+
     hint('BIN 保留当前 ID。要在手表上同时保留新旧版，请先创建独立副本。'+
       (count>1||sweep?'手机预览使用默认配色和整秒画面。':'')+
+      (s.doc.layers.some(o=>o.type==='cycle'&&!StudioCycles.selector(o))?'旧版手机可预览星期和逐月换图，其他图片组只显示第一张。可在电脑上模拟换图。':'')+
       (s.doc.layers.some(o=>o.source)?'手机预览仅模拟电量和步数数字，其他读数请在手表核对。':''))+
     hint('时盘限非商业使用。分享工程或表盘前，请确认字体、图片等素材允许嵌入和分发。')
    );

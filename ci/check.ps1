@@ -34,7 +34,7 @@ try{
     }
     if($Suite -in 'all','editor'){
         Invoke-TimeplateNode 'ci/plan.test.cjs'
-        foreach($test in 'studio','studio-authoring','studio-library','studio-samples'){
+        foreach($test in 'studio','studio-authoring','studio-library','studio-samples','studio-cycle-runtime','studio-cycles','studio-handcraft'){
             Invoke-TimeplateNode "web/tests/$test.cjs"
         }
     }

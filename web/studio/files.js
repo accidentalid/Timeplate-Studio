@@ -7,16 +7,26 @@ const StudioFiles=(()=>{
    check(bytes.length>=33&&view.getUint32(0)===0x89504e47&&view.getUint32(4)===0x0d0a1a0a&&view.getUint32(12)===0x49484452,'不是有效的 PNG 素材');
    return {width:view.getUint32(16),height:view.getUint32(20)}
  }
+ // Older editors silently discard unknown fields such as alternate artwork.
+ // Keep v3 for projects they can edit without losing any of the design.
+ function version(d){
+   const modern=d.assets.length>32||d.layers.some(o=>o.type==='cycle'||o.byVariant||o.compactHand||
+     o.type==='hand'&&(o.material!=='plain'||!['sword','baton','leaf','hair','arrow'].includes(o.style)));
+   return modern?4:3
+ }
  function encode(project,assets){
-   const d=clean(project),json=encoder.encode(JSON.stringify({v:3,design:d})),parts=[['design.json',json]];
+   const d=clean(project),json=encoder.encode(JSON.stringify({v:version(d),design:d})),parts=[['design.json',json]];
    StudioDigits.verify(d,assets);
    StudioFonts.verify(d,assets);
-   let size=0;
+   let size=0,pixels=0;
    check(json.length<512*1024,'工程描述过大');
    for(const file of d.assets){
      const asset=assets.get(file.id);
      check(asset?.png,'图片丢失，请重新导入 '+file.name);
      check(asset.png.length<=8*1024*1024,'单张图片素材超过 8 MB，请缩小图片');
+     const {width,height}=dimensions(asset.png);
+     pixels+=width*height;
+     check(pixels<=StudioModel.maxPixels,'工程图片合计超过 2000 万像素，请移除闲置素材或缩小图片');
      size+=asset.png.length;
      check(size<=maxMedia,'工程中的图片共超过 24 MB，请移除闲置素材或缩小底图');
      parts.push(['asset_'+file.id+'.png',asset.png]);
@@ -34,7 +44,7 @@ const StudioFiles=(()=>{
    const end=bytes.length-22;
    check(bytes.length<=maxProject&&end>=30&&u(end)===0x06054b50&&s(end+20)===0&&u(end+4)===0,'请打开完整的时盘工程文件');
    const n=s(end+10),dir=u(end+16);
-   check(n>0&&n<=41&&s(end+8)===n&&dir+u(end+12)===end);
+   check(n>0&&n<=1+StudioModel.maxAssets+8&&s(end+8)===n&&dir+u(end+12)===end);
    let off=0,head=dir,design,sizeTotal=0;const media=new Map(),fonts=new Map();
    for(let i=0;i<n;i++){
      check(off+30<=dir&&head+46<=end&&u(off)===0x04034b50&&u(head)===0x02014b50);
@@ -50,8 +60,8 @@ const StudioFiles=(()=>{
        check(key==='design.json');
        const meta=JSON.parse(decoder.decode(data));
        if(meta.v===1)return {legacy:true,...P.decode(bytes)};
-       check(meta.v===2||meta.v===3,'暂不支持这个工程版本');design=clean(meta.design);
-       check(design.assets.length+design.fonts.length===n-1&&(!design.fonts.length||meta.v===3));
+       check([2,3,4].includes(meta.v),'暂不支持这个工程版本');design=clean(meta.design);
+       check(design.assets.length+design.fonts.length===n-1&&(!design.fonts.length||meta.v>=3));
      }else if(isFont){
        const font=design.fonts[i-1-design.assets.length];
        check(key==='font_'+font.id+'.'+font.ext);
@@ -78,7 +88,7 @@ const StudioFiles=(()=>{
    for(const [id,bytes] of result.media){
      const {width,height}=dimensions(bytes);
      pixels+=width*height;sz+=bytes.length;
-     check(pixels<=20e6&&sz<=maxMedia,'工程素材总量过大');
+     check(pixels<=StudioModel.maxPixels&&sz<=maxMedia,'工程素材总量过大');
      assets.set(id,await fromPNG(bytes));
    }
    StudioDigits.verify(result.design,assets);
@@ -86,13 +96,13 @@ const StudioFiles=(()=>{
    StudioFonts.mount(assets);
    return {design:result.design,assets}
  }
- async function importImage(blob,name){
+ async function importImage(blob,name,maxEdge=1440){
    check(blob.size>0&&blob.size<=24*1024*1024,'请选择小于 24 MB 的图片');
    const b=new Uint8Array(await blob.slice(0,16).arrayBuffer());
    check((b[0]===137&&b[1]===80&&b[2]===78)||(b[0]===255&&b[1]===216)||String.fromCharCode(...b.slice(8,12))==='WEBP','支持 PNG、JPG 和 WebP 图片');
    const img=await createImageBitmap(blob);
    try{
-     const scale=Math.min(1,1440/Math.max(img.width,img.height)),canvas=Faces.canvas(Math.max(1,Math.round(img.width*scale)),Math.max(1,Math.round(img.height*scale)));
+     const scale=Math.min(1,maxEdge/Math.max(img.width,img.height)),canvas=Faces.canvas(Math.max(1,Math.round(img.width*scale)),Math.max(1,Math.round(img.height*scale)));
      const c=canvas.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(img,0,0,canvas.width,canvas.height);
      return {item:{id:StudioModel.uuid(),name:(name||blob.name||'图片').slice(0,128)},canvas,png:P.png(canvas)};
    }finally{img.close()}

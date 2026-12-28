@@ -182,8 +182,39 @@ const StudioDesigns=(()=>{
    }
    B.choose(d,0);return d
  }
+ function horizon(){
+   const d=M.doc('日月同辉','analog','#0c2036','rose');
+   const gold='#ebc887',ivory='#fff5de',blue='#0c1e32',slate='#758a9e';
+   d.intensity=48;d.density=112;d.tilt=25;
+   const sky=(preset,x)=>[
+     L('shape',{name:'窗沿',x,y:234,w:136,h:136,face:'circle',fill:blue,color:slate,thickness:1}),
+     L('cycle',{name:preset==='moon'?'月相':'日照',preset,period:preset==='moon'?'moon':'day',x,y:234,w:128,h:128,strokeColor:gold})
+   ];
+   const hands=M.hands(ivory,blue,gold);
+   Object.assign(hands[0],{style:'facet',material:'gold',w:21,h:109,tail:13});
+   Object.assign(hands[1],{style:'skeleton',material:'gold',w:15,h:168,tail:15});
+   Object.assign(hands[2],{style:'hair',material:'steel',w:4,h:209,tail:41});
+   Object.assign(hands[3],{fill:blue,color:gold,w:18,h:18});
+   d.layers=[
+     ...group([
+       disk('外缘',460,null,gold,2),disk('压线',451,null,slate,1),
+       L('ticks',{name:'分钟刻度',count:60,w:438,h:438,thickness:5,gap:2,major:5,length:18,mini:7,color:ivory,accent:gold,highlight:1}),
+       disk('内圈',393,null,gold,1),
+       L('numbers',{name:'罗马时标',marks:'roman',w:340,h:340,size:26,weight:500,family:'serif',color:ivory,skip:4+256})
+     ],'刻度与时标'),
+     ...sky('moon',125),...sky('sun',343),
+     word('品牌','TIMEPLATE',234,126,18,166,ivory,{family:'serif',spacing:3}),
+     word('系列','CELESTIAL',234,148,10,116,gold,{spacing:3}),
+     L('weekday',{name:'星期',y:306,w:86,h:24,spacing:3,size:16,weight:500,color:gold}),
+     rect('日历窗',234,335,76,32,blue,5,1,gold),
+     L('date',{name:'月日',y:335,w:69,h:26,size:21,weight:500,color:ivory,aod:false}),
+     L('ticks',{name:'息屏刻度',lit:false,aod:true,night:40,count:12,major:3,w:422,h:422,length:16,mini:8,thickness:5,gap:3,color:gold}),
+     ...hands
+   ];
+   return d
+ }
  const favorites=[M.flagship,digital,hybrid,orbit];
- const names=[...favorites.map(make=>make().name),...Art.presets.map(o=>o.name)];
- function sample(i){return i<favorites.length?favorites[i]():M.template(i-favorites.length)}
+ const names=[...favorites.map(make=>make().name),...Art.presets.map(o=>o.name),'日月同辉'];
+ function sample(i){return i===names.length-1?horizon():i<favorites.length?favorites[i]():M.template(i-favorites.length)}
  return {sample,names,instruments};
 })();

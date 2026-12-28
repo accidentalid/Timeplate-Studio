@@ -10,7 +10,7 @@ const StudioPack=(()=>{
  function fields(d,dim){
    const seen=new Set(['time']);
    for(const a of d.layers.filter(o=>D.visible(o,dim))){
-     if(a.type==='date'||a.type==='weekday')seen.add('date');
+     if(a.type==='date'||a.type==='weekday'||a.type==='cycle'&&a.period!=='day')seen.add('date');
      if(a.source)seen.add(a.source);
    }
    return [...seen]
@@ -22,13 +22,16 @@ const StudioPack=(()=>{
    return ['value','glyph','weekday'].includes(a.type)&&(!a.strokeWidth||a.digits||a.family==='segments')&&(!a.digits||a.recolor)||
      a.type==='meter'&&a.dial!=='pointer'&&(a.dial!=='segments'||a.opacity===100);
  }
+ const dynamic=a=>a.type==='glyph'?!!a.key:['value','meter','weekday','hand','cycle'].includes(a.type);
+ const cycleBorder=a=>a.strokeWidth&&a.strokeAlpha?a.strokeColor:'';
  function estimate(doc,dim,baseOnly=false){
    const extra=baseOnly?0:StudioPalette.order(doc).length-1;
    let frames=0,items=0,backdrop=true;
    for(const layer of doc.layers)if(D.visible(layer,dim))for(const a of D.split(layer)){
-     if(!['glyph','value','meter','weekday','hand'].includes(a.type)||a.type==='glyph'&&!a.key){backdrop=true;continue}
+     if(!dynamic(a)){backdrop=true;continue}
      if(backdrop){frames+=1+extra;items++;backdrop=false}
      if(a.type==='hand')frames+=(a.hand==='hour'?a.hourFrames:60)+extra;
+     else if(a.type==='cycle')frames+=StudioCycles.count(a)*(cycleBorder(a)?1+extra:1);
      else {
        const count=a.type==='value'&&a.source==='steps'?11:a.type==='glyph'?10:
          extra&&a.dial==='segments'&&a.source==='steps'?Math.min(102,a.count+2):frameRange(a)[1]-frameRange(a)[0]+2;
@@ -79,6 +82,37 @@ const StudioPack=(()=>{
    trimmed.getContext('2d').drawImage(canvas,-l,-t);
    return {canvas:trimmed,x:l,y:t}
  }
+ // A rotation-capable watch draws the original 12 o'clock sprite. Keep a
+ // compact, full set of angles for older screens and non-rotating firmware.
+ // Average within colour bins to preserve the tint of the source and alpha
+ // of very faint hands. Trim only empty margins, never the pivot.
+ function compactFrame(f){
+   const {canvas}=f,w=canvas.width,h=canvas.height;
+   const g=canvas.getContext('2d'),im=g.getImageData(0,0,w,h),p=im.data;
+   const bins=new Map();
+   const bin=i=>((p[i]>>6)<<6)|((p[i+1]>>6)<<4)|((p[i+2]>>6)<<2)|p[i+3]>>6;
+   let l=w,t=h,r=-1,b=-1;
+   for(let j=0;j<h;j++)for(let x=0;x<w;x++){
+     const i=(j*w+x)*4;
+     if(p[i+3]<16)continue;
+     l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,j);b=Math.max(b,j);
+     const k=bin(i);
+     if(!bins.has(k))bins.set(k,[0,0,0,0,0]);
+     const q=bins.get(k);
+     for(let c=0;c<4;c++)q[c]+=p[i+c];
+     q[4]++;
+   }
+   if(r<l)return f;
+   for(const q of bins.values())for(let c=0;c<4;c++)q[c]=Math.round(q[c]/q[4]);
+   for(let i=0;i<p.length;i+=4){
+     if(p[i+3]<16){p[i]=p[i+1]=p[i+2]=p[i+3]=0;continue}
+     const q=bins.get(bin(i));
+     for(let c=0;c<4;c++)p[i+c]=q[c];
+   }
+   const out=Faces.canvas(r-l+1,b-t+1);
+   out.getContext('2d').putImageData(im,-l,-t);
+   return {canvas:out,x:f.x+l,y:f.y+t}
+ }
  function atlas(name,multi){
    const pics=[],masks=new Map(),known=new Map();let size=0,pixels=0;
    function emit(canvas,unique=false){
@@ -90,13 +124,13 @@ const StudioPack=(()=>{
        known.set(key,pics.length);
      }
      size+=bytes.length;pixels+=canvas.width*canvas.height;
-     const suggest=multi?'请减少配色或动态组件，也可取消「合并为一个表盘包」。':'请降低指针精度或缩小仪表尺寸。';
+     const suggest=multi?'请减少配色或动态组件，也可取消「合并为一个表盘包」。':'请减少动态图片帧数、降低指针精度或缩小仪表尺寸。';
      if(pics.length>=1600)throw Error(name+'图集超过 1600 张。'+suggest);
      if(pixels>48*1024*1024)throw Error(name+'图集像素总量过大。'+suggest);
      if(size>31*1024*1024)throw Error(name+'图集过大。'+suggest);
      pics.push(bytes);return pics.length-1
    }
-   return {pics,masks,emit}
+   return {pics,masks,cycles:new Map(),emit}
  }
  async function compile(d,assets,dim,onprogress,bank,variant,count){
    const items=[],name=dim?'息屏':'亮屏',{emit,masks}=bank;
@@ -129,7 +163,7 @@ const StudioPack=(()=>{
    }
    for(;i<nodes.length;i++){
      let a=nodes[i];const type=a.type;
-     if(!['glyph','value','meter','weekday','hand'].includes(type)||(type==='glyph'&&!a.key)){
+     if(!dynamic(a)){
        D.paint(ctx,a,a.rotation,null,dim,assets);dirty=true;continue;
      }
      flush();
@@ -151,14 +185,38 @@ const StudioPack=(()=>{
        return add(item,w,h,slots)
      }
      const frame=(v,deg=a.rotation)=>D.picture(a,deg,v,dim,assets);
+     if(type==='cycle'){
+       // Only the border can vary between palettes. Avoid re-encoding a
+       // full-screen sequence for every colour choice.
+       const key=i+'/'+cycleBorder(a);
+       let entry=bank.cycles.get(key);
+       if(!entry){
+         const n=StudioCycles.count(a),q=frame(0);
+         // Native date selectors work in build-10 phone previews. Other
+         // sequences need a unique fallback ID for desktop substitution.
+         const selector=StudioCycles.selector(a),frames=[emit(q.canvas,!selector)];
+         for(let j=1;j<n;j++){
+           frames.push(emit(frame(j).canvas));
+           if(j%4===0)await step(j/n)
+         }
+         const item=selector?{type:'select',key:selector,ids:frames,x:q.x,y:q.y}:
+           {type:'static',ids:[frames[0]],x:q.x,y:q.y};
+         // The watch handles weekday directly but uses its cycle for month.
+         if(selector!=='weekday')item.cycle={period:a.period,times:a.times,frames};
+         entry={item,w:q.canvas.width,h:q.canvas.height};
+         bank.cycles.set(key,entry)
+       }
+       add(entry.item,entry.w,entry.h);continue;
+     }
      if(type==='hand'){
        const n=variant?1:a.hand==='hour'?a.hourFrames:60;
        const item={type:'hand',key:a.hand,x:a.x,y:a.y,offs:[],ids:[]};
-       if(variant)item.turn=a.hand==='hour'?a.hourFrames:60;
+       if(variant||a.compactHand)item.turn=a.hand==='hour'?a.hourFrames:60;
        if(!dim&&D.smooth(a))item.sweep=true;
        let cost=0;
        for(let j=0;j<n;j++){
-         const f=frame(null,a.rotation+360*j/n),x=f.x-a.x,y=f.y-a.y;
+         const source=frame(null,a.rotation+360*j/n);
+         const f=a.compactHand&&j?compactFrame(source):source,x=f.x-a.x,y=f.y-a.y;
          if(Math.abs(x)>468||Math.abs(y)>468)throw Error('请缩小指针或调整旋转轴位置');
          item.offs.push([x,y]);item.ids.push(emit(f.canvas));cost=Math.max(cost,f.canvas.width*f.canvas.height);
          if(j%20===0)await step(j/n)
@@ -225,7 +283,9 @@ const StudioPack=(()=>{
      insert('setting.bin',Engine.makeSetting(id));
    }
    const preview=D.render(d,assets,Faces.canvas(),M.date(),M.sim());
-   return P.finish(entries,id,packageName,d.name,preview,onprogress);
+   const result=await P.finish(entries,id,packageName,d.name,preview,onprogress);
+   M.check(result.bytes.length<=32*1024*1024,'表盘包超过 32 MB。请减少动态图片数量、缩小图片窗口或关闭不必要的息屏图层。');
+   return result
  }
  return {source,preflight,build,fields,estimate};
 })();

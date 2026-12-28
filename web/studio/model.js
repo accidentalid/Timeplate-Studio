@@ -1,10 +1,10 @@
 'use strict';
 // Projects keep their own identity. The watch suffix is a separate, deliberately stable identifier.
 const StudioModel=(()=>{
- const paper=468, mid=234;
+ const paper=468, mid=234,maxAssets=96,maxPixels=20e6;
  const uuid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- const units={ticks:'刻度环',numbers:'时标',shape:'形状',text:'文字',image:'图片',hand:'指针',time:'数字时间',date:'日期',value:'数据读数',meter:'进度仪表',pin:'轴帽',weekday:'星期'};
+ const units={ticks:'刻度环',numbers:'时标',shape:'形状',text:'文字',image:'图片',cycle:'动态图片',hand:'指针',time:'数字时间',date:'日期',value:'数据读数',meter:'进度仪表',pin:'轴帽',weekday:'星期'};
  const fields={battery:'电量',steps:'步数',temp:'气温',high:'最高温',low:'最低温',humidity:'湿度',heart:'心率'};
  const readings={battery:[0,100,'%'],steps:[0,999999,''],temp:[-99,99,'°C'],high:[-99,99,'°C'],low:[-99,99,'°C'],humidity:[0,100,'%'],heart:[20,250,' bpm']};
  const captions={battery:'POWER',steps:'STEPS',heart:'BPM',humidity:'HUM',temp:'TEMP',high:'HIGH',low:'LOW'};
@@ -16,7 +16,10 @@ const StudioModel=(()=>{
  Object.assign(enumerations,{texture:Object.keys(StudioSurfaces.names),fit:['stretch','cover','contain'],clip:['none','ellipse','round'],gradient:['solid','linear','radial'],dash:['solid','dash','dots'],motion:['tick','sweep']});
  Object.assign(ranges,{cropX:[0,100],cropY:[0,100],cropZoom:[100,500],gradientAngle:[-360,360],hourFrames:[12,720],
    opacity:[0,100],groupOpacity:[0,100],strokeAlpha:[0,100],fillAlpha:[0,100],strokeWidth:[0,32],intensity:[0,100],density:[40,220],tilt:[-180,180]});
+ enumerations.style.push('facet','twist','skeleton');
+ Object.assign(enumerations,{material:['plain','steel','gold','titanium'],period:Object.keys(StudioCycles.periods),preset:['moon','sun','custom']});
  const border={strokeWidth:0,strokeAlpha:100,strokeColor:'#10161c',dash:'solid'};
+ const bitmap={ratio:true,fit:'stretch',clip:'none',radius:16,cropX:50,cropY:50,cropZoom:100,...border,strokeColor:'#ffede0'};
  const glyph={size:28,weight:700,family:'human',fontRef:'',systemFont:'',spacing:0,fillAlpha:100,...border};
  const customDigits={digits:'',recolor:false};
  const defaults={
@@ -24,8 +27,9 @@ const StudioModel=(()=>{
    numbers:{w:340,h:340,...glyph,...customDigits,size:37,marks:'arabic',skip:0},
    shape:{w:112,h:54,face:'rect',radius:12,thickness:1,solid:true,color:'#8297a0',fill:'#13252d',gradient:'solid',gradientAngle:90,accent:'#566971',fillAlpha:100,strokeAlpha:100,dash:'solid'},
    text:{...glyph,w:194,h:42,content:'TIMEPLATE',size:20,spacing:2,align:'center'},
-   image:{w:180,h:180,asset:'',ratio:true,fit:'stretch',clip:'none',radius:16,cropX:50,cropY:50,cropZoom:100,...border,strokeColor:'#ffede0'},
-   hand:{hand:'hour',style:'sword',w:19,h:118,tail:20,axisX:50,axisY:86,asset:'',aod:true,fill:'#18262b',hourFrames:144,motion:'tick'},
+   image:{w:180,h:180,asset:'',byVariant:false,...bitmap},
+   cycle:{...bitmap,w:118,h:118,clip:'ellipse',fit:'cover',strokeWidth:2,strokeColor:'#d6b47c',preset:'moon',period:'moon'},
+   hand:{hand:'hour',style:'sword',material:'plain',w:19,h:118,tail:20,axisX:50,axisY:86,asset:'',byVariant:false,compactHand:false,aod:true,fill:'#18262b',hourFrames:144,motion:'tick'},
    time:{...glyph,...customDigits,w:286,h:100,size:78,aod:true,layout:'row',family:'human'},
    date:{...glyph,...customDigits,w:100,h:34,size:24,aod:true,calendar:'md'},
    weekday:{...glyph,w:92,h:32,size:20,weekLang:'en'},
@@ -35,7 +39,9 @@ const StudioModel=(()=>{
  };
  function layer(type,p={}){
    if(!Object.hasOwn(defaults,type))throw Error('不支持的图层类型');
-   return {...base,...defaults[type],type,name:units[type],...p,id:uuid()};
+   const o={...base,...defaults[type],type,name:units[type],...p,id:uuid()};
+   if(type==='cycle'){o.frames=p.frames||[];o.times=p.times||[]}
+   return o;
  }
  function doc(name,mode='blank',surface='#101a22',texture='plain'){
    return {uid:uuid(),suffix:Packager.suffix(),name,mode,surface,texture,shade:12,intensity:100,density:100,tilt:0,
@@ -125,7 +131,7 @@ const StudioModel=(()=>{
    check(v&&typeof v==='object'&&validID(v.uid)&&typeof v.suffix==='string'&&/^[A-F0-9]{10}$/.test(v.suffix));
    check(typeof v.name==='string'&&v.name.trim()&&v.name.length<=18&&hex(v.surface));
    check(enumerations.texture.includes(v.texture)&&enumerations.mode.includes(v.mode));
-   check(Array.isArray(v.layers)&&v.layers.length<=72&&Array.isArray(v.assets)&&v.assets.length<=32);
+   check(Array.isArray(v.layers)&&v.layers.length<=72&&Array.isArray(v.assets)&&v.assets.length<=maxAssets);
    const d=doc(v.name,v.mode,v.surface,v.texture),seen=new Set(),media=new Set(),fontIds=new Set();
    d.uid=v.uid;d.suffix=v.suffix;d.shade=clamp(+v.shade||0,0,100);
    for(const a of v.assets){
@@ -145,7 +151,8 @@ const StudioModel=(()=>{
      for(const k of Object.keys(l)){
        if(k==='id'||k==='type'||a[k]===undefined)continue;
        let z=a[k];check(typeof z===typeof l[k]);
-       if(Object.hasOwn(ranges,k)){const [lo,hi]=ranges[k];check(Number.isFinite(z));z=clamp(Math.round(z),lo,hi)}
+       if(k==='frames'||k==='times'){check(Array.isArray(z)&&z.length<=32,'动态图片数量无效');z=z.slice()}
+       else if(Object.hasOwn(ranges,k)){const [lo,hi]=ranges[k];check(Number.isFinite(z));z=clamp(Math.round(z),lo,hi)}
        else if(Object.hasOwn(enumerations,k))check(enumerations[k].includes(z));
        else if(['color','fill','accent','strokeColor'].includes(k))check(hex(z));
        else if(k==='fontRef')check(!z||fontIds.has(z),'找不到引用的工程字体');
@@ -159,13 +166,19 @@ const StudioModel=(()=>{
      if(l.type==='meter')check(['battery','steps'].includes(l.source));
      check(!l.fontRef||!l.systemFont,'请为图层选择一种字体来源');
      if(l.type==='image')check(media.has(l.asset),'图层引用了缺失的图片');
+     if(a.byVariant)check('asset' in l,'只有图片或指针图层支持按配色选图');
+     if(l.type==='cycle'){
+       check(l.preset==='custom'?l.frames.every(id=>media.has(id)):
+         !l.frames.length&&!l.times.length&&l.period===(l.preset==='sun'?'day':'moon'),'动态图片素材缺失或周期无效');
+       check(StudioCycles.valid(l.period,StudioCycles.count(l),l.times),'请检查动态图片数量和切换时刻');
+     }
      if(l.nightColor===undefined&&hex(a.nightColor))l.nightColor=a.nightColor;
      d.layers.push(l);
    }
-   StudioPalette.read(v,d);
+   StudioPalette.read(v,d,media);
    return d;
  }
  const date=()=>new Date(2026,11,26,10,9,36),sim=()=>({battery:76,steps:6852,temp:23,high:29,low:17,heart:72,humidity:64});
  const stamp=when=>[when.getHours(),when.getMinutes(),when.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
- return {paper,mid,units,fields,readings,captions,fonts,colors,defaults,ranges,layer,doc,make,hands,setGroup,makeWindow,flagship,template,uuid,clamp,clean,check,hex,validID,date,sim,stamp};
+ return {paper,mid,maxAssets,maxPixels,units,fields,readings,captions,fonts,colors,defaults,ranges,layer,doc,make,hands,setGroup,makeWindow,flagship,template,uuid,clamp,clean,check,hex,validID,date,sim,stamp};
 })();

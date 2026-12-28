@@ -38,10 +38,20 @@
         if (!num(w,1,2048) || !num(h,1,2048) || w*h>2097152) return null;
         cost=Math.max(cost,w*h);
       }
-      let shift='', field='', high=false;
+      let shift='', field='', high=false, cycle=null;
       if (type==='static') {
         if (ids.length!==1 || (key!=null && !['background','pin','colon','slash'].includes(key))) return null;
         shift=key==='pin'?'hands':key==='colon'?'time':key==='slash'?'date':'';
+        // Use only validated frame references. A malformed extension keeps
+        // the static fallback on both the phone and desktop.
+        if (obj.studio===2 && item.cycle && !item.live) {
+          const {period,times,frames}=item.cycle, ref=a.dims[ids[0]];
+          if (Array.isArray(frames) && frames[0]===ids[0] && StudioCycles.valid(period,frames.length,times) &&
+              frames.every(id=>num(id,0,a.pngs.length-1)&&a.dims[id]?.w===ref.w&&a.dims[id]?.h===ref.h)) {
+            cycle={period,times,frames};
+            if (period!=='day') fields.add('date');
+          }
+        }
       } else if (type==='digits') {
         const m=digit.exec(key);
         if (!m || ids.length!==10) return null;
@@ -65,7 +75,8 @@
       } else return null;
       paintCost+=cost;
       if (paintCost>8*1024*1024) return null;
-      layers.push({item,shift,field,high});
+      const rotate=obj.studio===2&&type==='hand'&&item.turn===ids.length;
+      layers.push({item,shift,field,high,rotate,cycle});
     }
     return fields.has('time') ? {fields:ordered.filter(f=>fields.has(f)),layers} : null;
   }
@@ -114,7 +125,7 @@
         else bitmap=await picture(bytes);
         if (!disposed && bitmap) ctx.drawImage(bitmap,x,y);
       };
-      for (const {item,shift,field,high} of scene.layers) {
+      for (const {item,shift,field,high,rotate,cycle} of scene.layers) {
         if (disposed) return;
         const {ids,key,type}=item;
         const offset=shift&&a.shift?.get(shift);
@@ -123,6 +134,12 @@
         if (type==='digits') k=high?Math.floor(values[field]/10):values[field]%10;
         if (type==='hand'||type==='second') {
           k=key==='hour'?Math.round((h%12*60+m)*ids.length/720)%ids.length:values[key];
+          if (rotate) {
+            ctx.save();ctx.translate(x,y);
+            ctx.rotate(Math.round(k*3600/ids.length)*Math.PI/1800);
+            await blit(ids[0],item.offs[0][0],item.offs[0][1]);
+            ctx.restore();continue;
+          }
           x+=item.offs[k][0];y+=item.offs[k][1];
         }
         if (type==='select') k=index[key];
@@ -134,7 +151,7 @@
           for (const c of text) {await blit(ids[+c],x,y);x+=item.advance}
           continue;
         }
-        await blit(ids[k],x,y);
+        await blit(cycle?cycle.frames[StudioCycles.index(cycle,when)]:ids[k],x,y);
       }
       if (!disposed) canvas.getContext('2d').drawImage(frame,0,0,canvas.width,canvas.height);
     }

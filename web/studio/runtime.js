@@ -1,6 +1,35 @@
 // Timeplate Studio. ES5 watch-only runtime, using the same lifecycle as watch-runtime.js.
 // No desktop preview state or personal data is embedded in this code.
 require('js_asset.js');
+// BEGIN CYCLE
+// Shared with the editor. Use civil calendar arithmetic, including on watches
+// where the Date constructor or its timezone methods aren't available.
+function cycleIndex(period, count, times, year, month, day, hour, minute) {
+    var i, minutes = hour * 60 + minute;
+    if (period === 'day' || period === 'moon') {
+        if (hour == null || minute == null || !(hour >= 0 && hour < 24 && minute >= 0 && minute < 60)) return 0;
+        if (period === 'day') {
+            if (!times || !times.length) return Math.floor(minutes * count / 1440);
+            for (i = times.length - 1; i > 0 && minutes < times[i]; i--) {}
+            return i;
+        }
+    }
+    if (!(month >= 1 && month <= 12)) return 0;
+    if (period === 'year') return Math.floor((month - 1) * count / 12);
+    var leap = year > 0 && year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    var lengths = [31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+    if (!(day >= 1 && day <= lengths[month - 1])) return 0;
+    if (period === 'month') return Math.floor((day - 1) * count / lengths[month - 1]);
+    if (period !== 'moon' || !(year >= 1 && year <= 9999)) return 0;
+    // Mean synodic month, anchored at the 2000-01-06 18:14 UTC new moon
+    // (Jan 7, 02:14 in UTC+8). There were 484 leap days before year 2000.
+    var y = year - 1, leaps = Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400);
+    var days = (year - 2000) * 365 + leaps - 484 + day - 7;
+    for (i = 0; i < month - 1; i++) days += lengths[i];
+    var cycles = (days + (minutes - 134) / 1440) / 29.530589;
+    return Math.round((cycles - Math.floor(cycles)) * count) % count;
+}
+// END CYCLE
 // Bright and ambient subwindows can share the interpreter. Store only a small
 // colour selection and release the ambient listener when that window closes.
 var timeplateChoice = typeof timeplateChoice === 'object' ? timeplateChoice : {};
@@ -19,6 +48,8 @@ var face = {
         this.paused = false;
         this.sweep = false;
         this.sweepers = [];
+        this.secondParts = [];
+        this.lastSecond = null;
         this.lastAngles = [];
         this.resetPhase();
         this.needs = {};
@@ -29,12 +60,16 @@ var face = {
             var item = scene.items[i], cells = [], mask = [], count = item.type === 'group' ? item.slots : 1;
             var alt = scene.alternates && scene.alternates[0][i];
             if (item.live) this.needs[item.live.field] = true;
+            if (item.cycle && (item.cycle.period === 'moon' || item.cycle.period === 'month')) this.needs.year = true;
             if (item.key === 'battery_num') this.needs.battery = true;
             if (item.key === 'steps') this.needs.steps = true;
-            if (item.key === 'sec' || item.field === 'sec') this.needs.sec = true;
+            if (item.key === 'sec' || item.field === 'sec') {
+                this.needs.sec = true;
+                this.secondParts.push(i);
+            }
             for (var j = 0; j < count; j++) {
                 var pic = Image(root, item.ids[0], item.x, item.y);
-                if (item.type !== 'static' || item.live) pic.visible = false;
+                if (item.type !== 'static' || item.live || item.cycle) pic.visible = false;
                 cells.push(pic);
                 if (alt && typeof alt.tint === 'number') {
                     var fg = Image(root, alt.ids[0], item.x, item.y);
@@ -116,7 +151,7 @@ var face = {
                 im.setAngle(0);
                 if (!part.turn && !part.sweep) im.setPivot(0,0);
             }
-            if (typeof part.track==='number' || part.type==='static' && !part.live) {
+            if (typeof part.track==='number' || part.type==='static' && !part.live && !part.cycle) {
                 im.setPic(typeof part.track==='number' ? part.track : part.ids[0]);
                 im.x=part.x;im.y=part.y;im.visible=true;
             }
@@ -171,12 +206,15 @@ var face = {
             case WindowEvent.winRepaint:
             case WindowEvent.minTimeout:
                 if (event===WindowEvent.timeChange) this.resetPhase();
-                if (scene.dim) this.restore();
+                // The picker notifies both windows. Load the saved file on
+                // create/resume, never poll storage from the ambient clock.
+                if (scene.dim && timeplateChoice.index>=0) this.restore();
                 if (!this.running && !this.paused && !scene.dim && this.sweep) this.toggle(true);
-                this.key = '';break;
+                if (this.sweep && event===WindowEvent.timeChange) this.key = '';
+                break;
             default: return 0;
         }
-        this.paint();
+        if (!this.paused) this.paint();
         return 0;
     },
     tick: function () {
@@ -191,6 +229,12 @@ var face = {
     seconds: function () {
         var n=this.read(this.watch.sec,0,59);
         return n===null ? this.read(this.watch.second,0,59) : n;
+    },
+    year: function () {
+        var y=this.read(this.watch.year,1000,9999);
+        if (y!==null) return y;
+        try { if (typeof Date==='function') return this.read(new Date().getFullYear(),1000,9999); } catch (ignored) {}
+        return null;
     },
     now: function () {
         try { if (typeof Date!=='undefined' && Date.now) return Date.now(); } catch (ignored) {}
@@ -245,6 +289,7 @@ var face = {
         var v = {
             hour: this.read(w.hour, 0, 23), min: this.read(w.min, 0, 59), sec:s,
             day: this.read(w.day, 1, 31), month:this.read(w.month, 1, 12), week:this.read(w.week, 0, 7),
+            year:needs.year ? this.year() : null,
             battery:needs.battery ? this.read(w.battery, 0, 100) : null,
             steps:needs.steps && !w.screenLock ? this.read(w.steps, 0, 999999) : null,
             temp:needs.temp ? this.read(w.temperature, -99, 99) : null,
@@ -253,17 +298,26 @@ var face = {
             humidity:needs.humidity ? this.read(w.humidity, 0, 100) : null,
             heart:needs.heart && !w.screenLock ? this.read(w.heart, 20, 250) : null
         };
-        var stamp = [v.hour,v.min,s,v.day,v.month,v.week,v.battery,v.steps,v.temp,v.high,v.low,v.humidity,v.heart].join(',');
-        if (stamp === this.key) return;
+        // An SDK event and the timer can report the same second. Don't
+        // revisit the calendar, moon and other hands just to move seconds.
+        var stamp = [v.hour,v.min,v.day,v.month,v.year,v.week,v.battery,v.steps,v.temp,v.high,v.low,v.humidity,v.heart].join(',');
+        var secondsOnly=stamp===this.key;
+        if (secondsOnly && this.lastSecond===s) return;
+        this.lastSecond=s;
         this.key = stamp;
-        for (var i=0; i<this.items.length; i++) {
+        var count=secondsOnly ? this.secondParts.length : this.items.length;
+        for (var j=0; j<count; j++) {
+            var i=secondsOnly ? this.secondParts[j] : j;
             var a=this.items[i], cells=typeof a.tint==='number'?this.masks[i]:this.parts[i], im=cells[0], src, idx=null, pic=null, x=a.x, y=a.y;
             if (a.type === 'group') {
                 if (this.last[i] !== v.steps) this.row(a,cells,v.steps);
                 this.last[i] = v.steps;
                 continue;
             }
-            if (a.type === 'static') {
+            if (a.cycle) {
+                var cycle=a.cycle;
+                pic=cycle.frames[cycleIndex(cycle.period,cycle.frames.length,cycle.times,v.year,v.month,v.day,v.hour,v.min)];
+            } else if (a.type === 'static') {
                 if (!a.live) continue;
                 src = v[a.live.field];
                 if (src === null) pic=a.ids[0];
@@ -273,7 +327,7 @@ var face = {
                 if (a.key === 'battery_num') idx = v.battery;
                 else if (a.key === 'weekday' && v.week !== null) idx = v.week % 7;
             } else if (a.type === 'hand') {
-                var turns=a.turn || (a.sweep && this.canTurn(im) ? 60 : 0);
+                var turns=this.canTurn(im) ? (a.turn || (a.sweep ? 60 : 0)) : 0;
                 var n=turns || a.ids.length;
                 if (a.key === 'hour') {
                     if (v.hour !== null && v.min !== null) idx = Math.round(((v.hour % 12)*60 + v.min)*n/720) % n;

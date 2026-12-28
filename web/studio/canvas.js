@@ -134,7 +134,7 @@ const StudioCanvas=(()=>{
    if(!['pan','marquee'].includes(type)&&(!parts.length||parts.some(a=>a.locked)))return;
    e.preventDefault();document.activeElement?.blur?.();
    const original=parts.map(a=>({...a})),bounds=parts.length?D.union(parts,s.when):null;
-   const around=s.doc.layers.filter(a=>D.visible(a,s.dim)&&!parts.includes(a)&&['value','date','shape','text','meter','image','time'].includes(a.type));
+   const around=s.doc.layers.filter(a=>D.visible(a,s.dim)&&!parts.includes(a)&&['value','date','shape','text','meter','image','cycle','time'].includes(a.type));
    const guides={x:[234,...around.map(a=>a.x)],y:[234,...around.map(a=>a.y)]};
    s.drag={type,pt,end:pt,eid:e.pointerId,sx:e.clientX,sy:e.clientY,panX:s.panX,panY:s.panY,parts,original,bounds,guides,moved:false};
    if(type==='pan')area.style.cursor='grabbing';
@@ -185,7 +185,7 @@ const StudioCanvas=(()=>{
      const side=+d.type.slice(-1),sx=side===0||side===3?-1:1,sy=side<2?-1:1;
      a.w=M.clamp(Math.round(o.w+2*sx*(dx*co+dy*si)),2,1404);
      a.h=M.clamp(Math.round(o.h+(a.type==='hand'&&!a.asset?1:2)*sy*(-dx*si+dy*co)),2,1404);
-     if(a.type==='pin'||e.shiftKey||a.type==='image'&&a.ratio)a.h=M.clamp(Math.round(o.h*a.w/o.w),2,1404);
+     if(a.type==='pin'||e.shiftKey||a.ratio)a.h=M.clamp(Math.round(o.h*a.w/o.w),2,1404);
    }
    if(!drawFrame)drawFrame=requestAnimationFrame(()=>{
      drawFrame=0;W.paint();if(!s.drag)return;

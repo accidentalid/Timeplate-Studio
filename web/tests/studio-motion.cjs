@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 require('../engine.js');
 const program=fs.readFileSync(path.join(__dirname,'../studio/runtime.js'),'utf8');
 const ev=Object.fromEntries(['winSuspended','winPush','winResume','winAnimationDone','winReenter','winTop','runDataUpdate','timeChange','winRepaint','minTimeout','userData'].map((k,i)=>[k,i+1]));
-const defaults={hour:10,min:9,sec:36,week:6,day:26,month:12,battery:76,steps:6852,temperature:23,temperatureHigh:29,temperatureLow:17,humidity:64,heart:72,screenLock:false,lcdStatus:true};
+const defaults={hour:10,min:9,sec:36,week:6,day:26,month:12,year:2026,battery:76,steps:6852,temperature:23,temperatureHigh:29,temperatureLow:17,humidity:64,heart:72,screenLock:false,lcdStatus:true};
 function view(bytes,dim=false){
  const blocks=Engine.parse(bytes),prefix=dim?'bin/aod/':'bin/',get=name=>Engine.find(blocks,prefix+name);
  const text=data=>Buffer.from(data).toString('utf8'),js=text(get('script/js_asset.js'));
@@ -21,7 +21,7 @@ function view(bytes,dim=false){
    for(let i=0;i<parts.length;i++){
      const a=parts[i];
      assert.equal(a.type,scene.items[i].type);assert.equal(a.key,scene.items[i].key);
-     for(const k of [...a.ids,...(a.live?.frames||[])])valid(k);
+     for(const k of [...a.ids,...(a.live?.frames||[]),...(a.cycle?.frames||[])])valid(k);
      if(a.missing!=null)valid(a.missing);
      if(a.track!=null)valid(a.track);
      if(dim)assert(!a.sweep);

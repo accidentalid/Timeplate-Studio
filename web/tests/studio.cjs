@@ -98,7 +98,7 @@ fs.mkdirSync(out,{recursive:true});
   await mobile.tap('[data-mode=dim]');await mobile.tap('[data-mode=lit]');
   assert.equal(await mobile.locator('#run,#again').count(),0);
   await mobile.screenshot({path:path.join(out,'phone.png')});await mobile.close();
-  console.log('PASS Studio layout, simulator, AOD, wrist preview, BIN review and build 10 mobile layout');
+   console.log('PASS Studio layout, simulator, AOD, wrist preview, BIN review and mobile layout');
   await fresh('blank','留白练习');assert.equal((await state()).layers.length,0);
   assert((await state()).suffix!==defaultId);
   await click('#st-export');assert(await p.isDisabled('[data-cmd=export-bin]'));assert.match(await get('.st-warn'),/时或分/);

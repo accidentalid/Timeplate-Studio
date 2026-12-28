@@ -8,7 +8,7 @@ const StudioPanels=(()=>{
  const block=(title,what,extra='')=>'<section class="st-group">'+heading(title,extra)+what+'</section>';
  const hint=message=>'<p class="st-note">'+esc(message)+'</p>';
  const opts=(map,v)=>Object.entries(map).map(([k,t])=>'<option value="'+esc(k)+'"'+(String(v)===k?' selected':'')+'>'+esc(t)+'</option>').join('');
- const iconFor=o=>({ticks:'tickRing',numbers:'clock',shape:'shape',text:'text',image:'image',hand:'needle',time:'digital',date:'calendar',weekday:'calendar',pin:'guides',meter:'speed',value:({battery:'battery',steps:'steps',heart:'heart',humidity:'droplet'})[o.source]||'temperature'})[o.type]||'layers';
+ const iconFor=o=>({ticks:'tickRing',numbers:'clock',shape:'shape',text:'text',image:'image',cycle:o.preset==='custom'?'layers':o.preset,hand:'needle',time:'digital',date:'calendar',weekday:'calendar',pin:'guides',meter:'speed',value:({battery:'battery',steps:'steps',heart:'heart',humidity:'droplet'})[o.source]||'temperature'})[o.type]||'layers';
  const nick={hour:'时针',min:'分针',sec:'秒针'};
  const families={human:'Roboto Condensed',sans:'Inter',heavy:'Inter ExtraBold',serif:'Source Serif 4',mono:'JetBrains Mono',chinese:'微软雅黑 · 系统'};
  const textures=StudioSurfaces.names;
@@ -26,7 +26,7 @@ const StudioPanels=(()=>{
      '<input type="range" aria-label="'+label+'滑块" data-slider="'+key+'" min="'+lo+'" max="'+hi+'" value="'+(v===''?hi:v)+'"></div>'
  }
  function border(a){
-   const shape=a.type==='shape',text=!shape&&a.type!=='image';
+   const shape=a.type==='shape',text=!shape&&!['image','cycle'].includes(a.type);
    const controls=number(a,shape?'thickness':'strokeWidth','线宽','px')+
      color(a,shape?'color':'strokeColor',shape?'线条色':'边框色')+
      (text?'':select(a,'dash','线型',{solid:'实线',dash:'虚线',dots:'点线'}))+
@@ -63,11 +63,12 @@ const StudioPanels=(()=>{
  }
  const catalog=[
   ['时间与日期',[['hands','组合指针','clock'],['hour','时针','needle'],['min','分针','needle'],['sec','秒针','needle'],['pin','轴帽','guides'],['time','数字时间','digital'],['date','日期','calendar'],['weekday','星期','calendar']]],
+  ['动态图片与贴纸',[['moon','月相','moon'],['sun','日照','sun'],['cycle','图片组','layers'],['sticker','导入贴纸','star']]],
   ['数据窗',[['bWindow','电量仪表','battery'],['sWindow','步数窗口','steps'],['tWindow','气温窗口','temperature'],['rhWindow','湿度窗口','droplet'],['hWindow','心率窗口','heart'],['value','数据读数','digital'],['meter','进度弧','speed'],['bar','进度条','sliders']]],
   ['设计元素',[['ticks','刻度环','tickRing'],['numbers','时标','clock'],['text','文字','text'],['image','图片','image'],['rect','矩形','shape'],['circle','圆形','guides'],['line','线条','minus'],['surface','背景','droplet']]]
  ];
  function add(){
-   return '<div class="st-scroll"><p class="st-palette-hint">单击添加，或拖到表盘上定位</p>'+catalog.map(([title,items])=>block(title,'<div class="st-palette">'+items.map(([cmd,what,pic])=>btn('insert',what,pic,'st-piece','data-id="'+cmd+'" draggable="'+!['image','surface'].includes(cmd)+'"')).join('')+'</div>')).join('')+
+   return '<div class="st-scroll"><p class="st-palette-hint">单击添加，或拖到表盘上定位</p>'+catalog.map(([title,items])=>block(title,'<div class="st-palette">'+items.map(([cmd,what,pic])=>btn('insert',what,pic,'st-piece','data-id="'+cmd+'" draggable="'+!['image','surface','cycle','sticker'].includes(cmd)+'"')).join('')+'</div>')).join('')+
      hint('指针、数字时间和数据窗可以混合使用。双击组合中的图层即可单独编辑。')+'</div>';
  }
  function materials(s){
@@ -76,7 +77,7 @@ const StudioPanels=(()=>{
      return '<div class="st-media"><button data-cmd="place" draggable="true" data-id="'+a.id+'"><img alt="" draggable="false" src="'+thumb+'"><span>'+esc(a.name)+'</span></button>'+icon('remove-asset','移除未使用素材','remove','data-id="'+a.id+'"')+'</div>'
    });
    const faces=s.doc.fonts.map(f=>'<div class="st-media"><button data-cmd="use-font" data-id="'+f.id+'" title="应用到所选文字或新建文字层"><b class="st-font-icon" style="font-family:'+s.assets.get(f.id).family+'">Aa</b><span>'+esc(f.name)+'</span></button>'+icon('remove-font','移除未使用的字体','remove','data-id="'+f.id+'"')+'</div>');
-   return '<div class="st-scroll">'+block('工程素材',btn('import','导入图片','upload','st-wide')+hint('PNG、JPG、WebP。可一次导入多张，透明图片可用作指针。')+items.join(''))+
+   return '<div class="st-scroll">'+block('工程素材',row(btn('import','导入图片','upload'),btn('sticker','导入贴纸','star'))+hint('支持 PNG、JPG、WebP。异形贴纸请选用透明 PNG 或 WebP。')+items.join(''))+
     block('工程字体',row(btn('font-import','导入字体'),btn('font-system','系统字体'))+faces.join('')+hint('支持 TTF、OTF、WOFF 和 WOFF2。导入的字体会嵌入工程。分享前请确认字体和图片的分发许可。'))+
     block('内置底纹','<div class="st-tiles st-surfaces">'+Object.entries(textures).map(([k,v])=>'<button data-cmd="texture" aria-pressed="'+(k===s.doc.texture)+'" data-id="'+k+'"><canvas data-texture-thumb="'+k+'" width="160" height="160"></canvas><span>'+v+'</span></button>').join('')+'</div>','<small>'+Object.keys(textures).length+' 款</small>')+'</div>'
  }
@@ -98,7 +99,8 @@ const StudioPanels=(()=>{
  }
  const themes=StudioDesigns.names;
  function templates(){
-   return '<div class="st-scroll">'+block('新建模板工程','<div class="st-tiles">'+themes.map((a,i)=>'<button data-cmd="template" data-id="'+i+'"><canvas data-sample="'+i+'" width="156" height="156"></canvas><span>'+esc(a)+(a==='星环玑纹'?' · 四色':'')+'</span></button>').join('')+'</div>'+hint('每次使用都会创建独立的图层工程和表盘 ID。原始设计保留在经典模式。'))+'</div>'
+   const order=[...themes.keys()];order.unshift(order.pop());
+   return '<div class="st-scroll">'+block('新建模板工程','<div class="st-tiles">'+order.map(i=>'<button data-cmd="template" data-id="'+i+'"><canvas data-sample="'+i+'" width="156" height="156"></canvas><span>'+esc(themes[i])+(themes[i]==='星环玑纹'?' · 四色':'')+'</span></button>').join('')+'</div>'+hint('每次使用都会创建独立的图层工程和表盘 ID。原始设计保留在经典模式。'))+'</div>'
  }
  const shelfs={layers:bank,add,assets:materials,templates,colors:colorways};
  function alignBar(){
@@ -126,25 +128,73 @@ const StudioPanels=(()=>{
  }
  function mediaSource(a,s){
    const choices=Object.fromEntries(s.doc.assets.map(v=>[v.id,v.name]));
-   return (s.doc.assets.length?select(a,'asset','图片',a.type==='hand'?{'':'内置指针',...choices}:choices):'')+btn('replace','选择图片','upload','st-wide')
+   return (s.doc.assets.length?select(a,'asset','图片',a.type==='hand'?{'':'内置指针',...choices}:choices):'')+btn('replace','选择图片','upload','st-wide')+
+     flip(a,'byVariant','各配色独立选图')+(a.byVariant?hint('切换配色后可换图，尺寸和位置共用。关闭后全部配色使用当前图片。'):'')
+ }
+ function cycles(a,s){
+   const C=StudioCycles,n=C.count(a),custom=a.preset==='custom',moon=a.preset==='moon';
+   const help={
+     day:'按表盘时间切换。可单独修改起始时刻，首张固定为 00:00。',
+     week:'周日至周六各一张。可调整图片顺序或一次更换全部七张。',
+     moon:'首张为新月，依次排至上弦、满月、下弦。按东八区平均朔望月估算。',
+     month:'每月从第一张开始，按当月天数均分。短月份可能跳过部分图片。',
+     year:'每年从一月开始，按月份均分。四张图会在 1、4、7、10 月切换。'
+   };
+   const header='<output id="st-cycle-readout"></output>';
+   const buttons=row(btn('photo-bg','铺满并置底','image'),btn('simulate','模拟日期','calendar'));
+   if(!custom){
+     const options=moon?[[0,'新月'],[7,'上弦'],[15,'满月'],[23,'下弦']]:[[6,'清晨'],[12,'正午'],[18,'黄昏'],[0,'深夜']];
+     const strip=options.map(([i,name])=>'<button data-cmd="cycle-preview" data-id="'+i+'"><canvas width="104" height="104" data-sky="'+a.preset+'"></canvas>'+name+'</button>').join('');
+     const scrub='<div class="st-slider st-opacity"><input type="range" id="st-cycle-scrub" aria-label="逐张预览" min="0" max="'+(n-1)+'" value="'+C.index(a,s.when)+'"></div>';
+     return block(moon?'月相':'日照',header+scrub+'<div class="st-sky">'+strip+'</div>'+
+       hint(moon?'点选月相预览相应日期。按东八区平均朔望月估算，约 29.53 天一轮。':'点选时段预览。按本地时间每小时换图，日出和日落为固定时刻示意。')+
+       buttons+btn('cycle-replace','换成自己的图片组','upload','st-wide'),'<small>内置 '+n+' 张</small>')
+   }
+   const periods=Object.fromEntries(Object.entries(C.periods).filter(([k])=>C.valid(k,n,[])));
+   const list=a.frames.map((id,i)=>{
+     const name=(a.period==='week'?'周'+'日一二三四五六'[i]+' · ':'')+s.doc.assets.find(o=>o.id===id).name;
+     const thumb=s.assets.get(id)?.thumb||'',data='data-id="'+i+'"';
+     return '<div class="st-frame"><button data-cmd="cycle-preview" '+data+' title="预览 '+esc(name)+'" aria-label="预览第 '+(i+1)+' 张"><img src="'+thumb+'" alt="">'+(i+1)+'</button>'+
+       (a.period==='day'?'<input type="time" data-start="'+i+'" aria-label="第 '+(i+1)+' 张起始时刻" value="'+C.clock(C.start(a,i))+'" '+(!i?'disabled':'')+'>':'<span title="'+esc(name)+'">'+esc(name)+'</span>')+
+       icon('cycle-up','提前一张','top',data+(!i?' disabled':''))+icon('cycle-down','推后一张','bottom',data+(i===n-1?' disabled':''))+
+       icon('cycle-remove','移出图片组','remove',data+(C.valid(a.period,n-1,[])?'':' disabled'))+'</div>'
+   }).join('');
+   return block('图片组',select(a,'period','周期',periods)+header+'<div class="st-frames">'+list+'</div>'+
+     (a.period==='day'?btn('cycle-equal','恢复全天均分','reset','st-mini',a.times.length?'':'hidden'):'')+
+     hint(help[a.period])+
+     row(btn('cycle-replace','更换整组','upload'),btn('cycle-append','追加图片','plus','',n>=C.limits[a.period]?'disabled':''))+
+     hint('按文件名排序，点击缩略图预览。移出的图片仍保存在「素材」中。')+buttons,
+     '<small>'+n+' / '+C.limits[a.period]+' 张</small>')
+ }
+ function crop(a){
+   return block('裁剪与蒙版',select(a,'fit','适配',{stretch:'跟随尺寸',cover:'裁剪填满',contain:'完整显示'})+
+     (a.fit==='cover'?number(a,'cropZoom','画面缩放','%'):'')+
+     (a.fit==='stretch'?'':row(number(a,'cropX','水平','%'),number(a,'cropY','垂直','%')))+
+     select(a,'clip','蒙版',{none:'无',ellipse:'椭圆',round:'圆角矩形'})+
+     (a.clip==='round'?number(a,'radius','圆角','px'):'')+
+     border(a)+hint('裁剪仅改变画面，源素材保留在项目中。'))
+ }
+ function handStyles(a){
+   const styles={sword:'剑形',baton:'棒形',leaf:'柳叶',hair:'纤针',arrow:'箭头',facet:'几何切面',twist:'扭转',skeleton:'镂空'};
+   const options=Object.entries(styles).map(([k,name])=>'<button data-cmd="hand-style" data-id="'+k+'" aria-pressed="'+(a.style===k)+'" title="'+name+'" aria-label="'+name+'"><canvas width="48" height="138"></canvas></button>');
+   return select(a,'style','样式',styles)+'<div class="st-hand-styles">'+options.join('')+'</div>'+
+     select(a,'material','材质',{plain:'基础色',steel:'抛光钢',gold:'香槟金',titanium:'钛黑'})
  }
  function details(a,s){
    let html='';
    switch(a.type){
     case 'text':return block('文字内容',edit(a,'content','内容',80))+font(a,s);
     case 'image':return block('图片素材',mediaSource(a,s)+flip(a,'ratio','缩放时锁定比例')+
-      btn('photo-bg','铺满表盘并置底','image','st-wide'))+
-      block('裁剪与蒙版',select(a,'fit','适配',{stretch:'跟随尺寸',cover:'裁剪填满',contain:'完整显示'})+
-       (a.fit==='cover'?number(a,'cropZoom','画面缩放','%'):'')+
-       (a.fit==='stretch'?'':row(number(a,'cropX','水平','%'),number(a,'cropY','垂直','%')))+
-       select(a,'clip','蒙版',{none:'无',ellipse:'椭圆',round:'圆角矩形'})+
-       (a.clip==='round'?number(a,'radius','圆角','px'):'')+
-       border(a)+hint('裁剪仅改变画面，源素材保留在项目中。'));
+      btn('photo-bg','铺满表盘并置底','image','st-wide'))+crop(a);
+    case 'cycle':return crop(a);
     case 'hand':return block('指针',select(a,'hand','绑定',{hour:'小时',min:'分钟',sec:'秒钟'})+
         (a.hand==='sec'?select(a,'motion','走时',{tick:'跳秒 · 每秒 1 格',sweep:'扫秒 · 约 15 帧/秒'})+hint(a.motion==='sweep'?'按空格预览扫秒。仅在亮屏时连续旋转，可能增加耗电。':'按空格预览整秒跳动。'):'')+
-        (!a.asset?select(a,'style','样式',{sword:'剑形',baton:'棒形',leaf:'柳叶',hair:'纤针',arrow:'箭头'})+
-        number(a,'tail','尾长','px')+color(a,'color','针身')+color(a,'fill','内衬'):row(number(a,'axisX','轴 X','%'),number(a,'axisY','轴 Y','%')))+
-        (a.hand==='hour'?select(a,'hourFrames','精度',{72:'每 10 分钟',144:'每 5 分钟',360:'每 2 分钟',720:'每分钟 · 较大'}):'')+mediaSource(a,s)+hint('X、Y 是画布上的旋转轴心。自绘指针请使用针尖朝上的透明图片。'));
+        (!a.asset?handStyles(a)+
+        number(a,'tail','尾长','px')+color(a,'color',a.material==='plain'?'针身':'色调')+(['sword','baton'].includes(a.style)?color(a,'fill','内衬'):''):row(number(a,'axisX','轴 X','%'),number(a,'axisY','轴 Y','%')))+
+        (a.hand==='hour'?select(a,'hourFrames','精度',{72:'每 10 分钟',144:'每 5 分钟',360:'每 2 分钟',720:'每分钟'}):'')+
+        flip(a,'compactHand','手表旋转指针 · 缩小包体')+
+        (a.compactHand?hint('支持旋转的手表使用完整指针图。旧版手机预览和不支持旋转的手表使用简化色阶，走时精度保持不变。'):'')+
+        mediaSource(a,s)+hint('X、Y 是画布上的旋转轴心。自绘指针请使用针尖朝上的透明图片。'));
     case 'time':return block('数字时间',select(a,'layout','排列',{row:'时 : 分',stack:'上下两行',hms:'时 : 分 : 秒',hh:'小时',mm:'分钟',ss:'秒钟'}))+font(a,s);
     case 'date':return block('日期',select(a,'calendar','格式',{md:'月 / 日',dm:'日 / 月',day:'日期',month:'月份'}))+font(a,s);
     case 'weekday':return block('星期',select(a,'weekLang','语言',{zh:'中文',en:'英文'}))+font(a,s);
@@ -178,6 +228,7 @@ const StudioPanels=(()=>{
     (d.texture==='lake'?slide(d,'shade','压暗'):'')+
     (StudioSurfaces.isNew(d.texture)?slide(d,'intensity','纹理强度')+slide(d,'density','纹理密度')+slide(d,'tilt','纹理方向','°'):'')+
     '<div class="st-swatches">'+M.colors.map(c=>'<button title="'+c+'" aria-label="'+c+'" style="background:'+c+'" data-cmd="swatch" data-id="'+c+'"></button>').join('')+'</div>')+
+    block('动态背景',btn('cycle-bg','导入一组背景图片','layers','st-wide')+hint('选择 2 至 32 张图片，按文件名排序。可按时刻、月相、日期或月份换图。'))+
     block('表盘 ID','<code>CUSTOM_'+esc(d.suffix)+'</code>'+hint('修改名称不改变 ID。需要在手表上保留原版时，请创建副本。')+btn('fork','创建独立副本','copy','st-wide'))+
     block('开始设计',btn('add','添加组件','plus','st-wide')+btn('import','导入素材','upload','st-wide')+hint('单击图层进行选择。按住 Shift 多选，方向键微调 1 像素。'));
  }
@@ -230,8 +281,9 @@ const StudioPanels=(()=>{
    const pos=block(a.type==='hand'?'轴心与尺寸':'位置与尺寸',alignBar()+
     row(number(a,'x','X'),number(a,'y','Y'))+row(number(a,'w',w),number(a,'h',h))+
     number(a,'rotation','旋转','°',M.ranges.rotation,a.type==='value'&&a.source==='steps')+slide(a,'opacity','不透明度'));
-   const screens=block('显示方式',row(flip(a,'lit','亮屏'),flip(a,'aod','息屏'))+(a.aod?number(a,'night','息屏亮度','%')+(a.type!=='image'?color(a,'nightColor','息屏颜色',a.color):''):''));
-   return html+pos+details(a,s)+screens+block('图层操作',row(btn('duplicate','复制','copy'),btn('delete','删除','remove')));
+   const screens=block('显示方式',row(flip(a,'lit','亮屏'),flip(a,'aod','息屏'))+(a.aod?number(a,'night','息屏亮度','%')+(!['image','cycle'].includes(a.type)?color(a,'nightColor','息屏颜色',a.color):''):''));
+   if(a.type==='cycle')html+=cycles(a,s);
+   return html+pos+(a.type==='cycle'?block('缩放',flip(a,'ratio','缩放时锁定比例')):'')+details(a,s)+screens+block('图层操作',row(btn('duplicate','复制','copy'),btn('delete','删除','remove')));
  }
  return {esc,btn,icon,opts,row,block,hint,inspector,shelf:s=>(shelfs[s.tab]||bank)(s),themes,timeValue};
 })();
