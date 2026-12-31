@@ -3,6 +3,14 @@
 /.deps/
 /out/
 /dist/
+/output/
+/backups/
+/releases/
+/timeplate-release.json
+/SHA256SUMS.txt
+/我的表盘/
+/时盘 Studio/
+/历史归档/
 /test-results/
 /windows/sdk/
 /windows/tests/runtime/
@@ -15,10 +23,15 @@
 *.bin
 *.dll
 *.exe
+*.msi
+*.msix
 *.apk
 *.aab
+*.aar
 *.zip
 *.zip.sha256
+*.7z
+*.rar
 *.nupkg
 *.jar
 *.pdb
@@ -28,13 +41,23 @@
 *.studio
 *.archived
 *.version
-# Engineering files are local unless explicitly listed as public examples.
+# Only these public templates and test fixtures belong in source control.
 *.s2face
-!samples/基础模板/*/*.s2face
-!samples/星云时刻/星云时刻.s2face
-!web/tests/fixtures/v2/*.s2face
 *.wface
-!android/samples/*.wface
+!/samples/基础模板/01 极地远征/极地远征.s2face
+!/samples/基础模板/02 脉冲竞速（仅预览）/脉冲竞速.s2face
+!/samples/基础模板/03 深海潜航/深海潜航.s2face
+!/samples/基础模板/04 暮色湖光/暮色湖光.s2face
+!/samples/基础模板/05 松影鎏金/松影鎏金.s2face
+!/samples/基础模板/06 琥珀矩阵（仅预览）/琥珀矩阵.s2face
+!/samples/基础模板/07 紫雾霓虹/紫雾霓虹.s2face
+!/samples/基础模板/08 午夜航线/午夜航线.s2face
+!/samples/星云时刻/星云时刻.s2face
+!/web/tests/fixtures/v2/砂岩双显.s2face
+!/web/tests/fixtures/v2/远航计时.s2face
+!/web/tests/fixtures/v2/零点信号.s2face
+!/android/samples/暮色湖光-照片数显.wface
+!/android/samples/松影-无针底图.wface
 *.ttf
 *.otf
 *.woff*

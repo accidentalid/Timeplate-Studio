@@ -2,6 +2,14 @@
 
 首版标签为 `v0.7.0-beta.1`。发布由 [.github/workflows/build.yml](../.github/workflows/build.yml) 完成。普通提交、拉取请求和手动检查不会签名或创建 Release。自建版本使用自己的签名，不需要原作者提供任何凭据。
 
+## 源码、作品和发行包
+
+仓库只管理源码、构建与测试脚本、文档和公开示例。个人表盘、素材、制作脚本和旧版本备份放在仓库外。构建和测试会重写生成目录，请勿把唯一副本放在 `out/`、`dist/`、`test-results/` 或 `自由设计示例/` 里。
+
+提交前先用 `git diff --cached --name-status` 检查暂存清单，再运行 `node ci/audit.cjs`。审查脚本会检查 Git 已跟踪的文件，包括强制添加的忽略项。新增公开模板时，先确认可以分发，再按完整路径更新 `.gitignore`、示例清单及相应测试。请勿放开整个工程目录。
+
+本地编译结果仅供开发验证。对外分发统一使用 [GitHub Releases](https://github.com/accidentalid/Timeplate-Studio/releases) 的附件。先按 `SHA256SUMS.txt` 核对下载的压缩包，再按 `timeplate-release.json` 中的 `phone.tag` 和 `phone.sha256` 选择并核对配套 APK。相同版本号的本地 ZIP 不一定与线上附件一致。
+
 ## 首次准备
 
 1. 在个人仓库中建立名为 `release` 的 [GitHub 环境](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)，只允许匹配 `v*.*.*` 的**标签**部署。限制工作流、发布标签和环境配置的写入权限。

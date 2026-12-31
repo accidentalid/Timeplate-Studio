@@ -4,7 +4,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
-const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+const tracked=(...args)=>execFileSync('git',['ls-files','--cached','-z',...args],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+const files=tracked();
+// Catch forced additions too. Use the project's ignore rules, not a contributor's global config.
+const ignored=tracked('--ignored','--exclude-per-directory=.gitignore');
+assert.equal(ignored.length,0,'Tracked local files: '+ignored.join(', '));
 const read=file=>fs.readFileSync(path.join(root,file));
 const manifest=require('../package.json'),examples=require('./examples.json');
 assert.equal(manifest.license,'PolyForm-Noncommercial-1.0.0');
@@ -14,7 +18,7 @@ assert.match(read('NOTICE').toString(),/^Required Notice: Copyright .+Timeplate 
 assert.equal(examples.length,new Set(examples).size);
 assert.equal(examples.filter(n=>n.endsWith('.s2face')).length,13);
 assert.equal(examples.filter(n=>n.endsWith('.bin')).length,13);
-const forbidden=/(^|\/)(?:private|node_modules|dist|out|\.authentication-state|\.env(?:\..*)?|test-results|\.deps)(?:\/|$)|\.(?:apk|p12|pfx|pass|pem|jks|key|keystore|zip|exe|dll|jar|bin|studio|archived|version|log|ttf|otf|woff2?)$/i;
+const forbidden=/(^|\/)(?:private|node_modules|dist|out|\.authentication-state|\.env(?:\..*)?|test-results|\.deps)(?:\/|$)|\.(?:apk|aab|aar|p12|pfx|pass|pem|jks|key|keystore|zip|7z|rar|exe|msi|msix|dll|pdb|nupkg|jar|bin|studio|archived|version|log|ttf|otf|woff2?)$/i;
 const ids=new Set();
 for(const file of files){
   assert(!forbidden.test(file),'Not a source file: '+file);
@@ -25,7 +29,7 @@ for(const file of files){
   }
   const raw=read(file),text=raw.toString('utf8');
   assert(!/(?:-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|gh[pousr]_[a-z0-9A-Z]{30,}|github_pat_[\w]{40,}|[A-Z]:[\\/]Users[\\/][^/\\\s]+)/i.test(text),'Review sensitive content in '+file);
-  if(!/\.(s2face|wface)$/.test(file))continue;
+  if(!/\.(s2face|wface)$/i.test(file))continue;
   assert(examples.includes(file)||/^android\/samples\/[^/]+\.wface$/.test(file)||/^web\/tests\/fixtures\/v2\/[^/]+\.s2face$/.test(file),'Unlisted project '+file);
   // Editable examples are single-entry, uncompressed design.json files.
   assert(raw.length<65536&&raw.readUInt32LE(0)===0x04034b50&&raw.readUInt16LE(8)===0);
