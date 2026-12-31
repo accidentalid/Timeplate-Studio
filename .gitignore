@@ -5,6 +5,8 @@
 /dist/
 /output/
 /backups/
+/archive/
+/watchfaces/
 /releases/
 /timeplate-release.json
 /SHA256SUMS.txt
